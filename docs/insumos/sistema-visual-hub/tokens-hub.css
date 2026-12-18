@@ -1,0 +1,44 @@
+/* Referencia de diseño del Hub FM. Los valores --hub-proto-* reproducen v3;
+   --hub-brand-* provienen del manual de marca. No incluye fuentes ni CSS global. */
+:root {
+  --hub-brand-green: #28b935;
+  --hub-brand-yellow: #ffee10;
+  --hub-brand-black: #000000;
+
+  --hub-proto-green: #28b935;
+  --hub-proto-green-dark: #167b26;
+  --hub-proto-green-soft: #eaf7eb;
+  --hub-proto-yellow: #ffe400;
+  --hub-proto-yellow-soft: #fff9c2;
+  --hub-proto-orange: #e88b3a;
+  --hub-proto-orange-soft: #fff0e2;
+  --hub-proto-red: #d85d5d;
+  --hub-proto-red-soft: #fdeaea;
+  --hub-proto-ink: #1d2820;
+  --hub-proto-muted: #657268;
+  --hub-proto-subtle: #87938a;
+  --hub-proto-line: #e1e8e2;
+  --hub-proto-surface: #ffffff;
+  --hub-proto-canvas: #f5f7f5;
+  --hub-proto-shadow: 0 10px 30px rgba(31, 51, 36, 0.06);
+  --hub-proto-font: "Gotham", Arial, Helvetica, sans-serif;
+
+  --hub-status-green-text: #27733a;
+  --hub-status-green-bg: #e9f6eb;
+  --hub-status-yellow-text: #8c6b05;
+  --hub-status-yellow-bg: #fff7d5;
+  --hub-status-orange-text: #a35b18;
+  --hub-status-orange-bg: #fff0e1;
+  --hub-status-red-text: #a83b3b;
+  --hub-status-red-bg: #fdeaea;
+  --hub-status-none-text: #637066;
+  --hub-status-none-bg: #eef1ee;
+
+  --hub-shell-sidebar-width: 248px;
+  --hub-shell-header-height: 82px;
+  --hub-content-max-width: 1480px;
+  --hub-radius-panel: 14px;
+  --hub-radius-control: 9px;
+  --hub-radius-badge: 20px;
+  --hub-focus-ring: 0 0 0 3px rgba(40, 185, 53, 0.32);
+}
