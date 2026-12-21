@@ -25,7 +25,7 @@ Este documento resume y organiza el contenido de la wiki; no es una transcripci�
 
 - **Obligación en la wiki:** cada servicio y frontend deben ser soluciones independientes y no compartir proyectos entre soluciones; la finalidad declarada es mantener la independencia de los microservicios.
 - **Convención ilustrada:** combinar el identificador de la compañía y el nombre técnico de la solución. Confirmar con TI la convención vigente y el nombre propio del Hub.
-- **Obligación en la wiki:** los proyectos de la solución deben referenciar la versión más reciente del paquete corporativo `Gmg.Common.Core` del repositorio NuGet de Grupo Monge. La wiki identifica el repositorio `https://gmgnuget.azurewebsites.net/nuget`. **Aplicación al Hub:** el responsable confirmó el uso de `Gmg.Common.Core` 1.1.6 y su compatibilidad con .NET 10. La versión queda centralizada en `Directory.Packages.props`; no se guardan credenciales del feed en el repositorio.
+- **Obligación en la wiki:** los proyectos de la solución deben referenciar la versión más reciente del paquete corporativo `Gmg.Common.Core` del repositorio NuGet de Grupo Monge. La wiki identifica el repositorio `https://gmgnuget.azurewebsites.net/nuget`. **Aplicación al Hub:** el responsable confirmó el uso de `Gmg.Common.Core` 1.1.6 y su compatibilidad con .NET 10. La versión queda centralizada en `backend/Directory.Packages.props`; no se guardan credenciales del feed en el repositorio.
 - **Estructura prescrita por la guía para el ejemplo:**
 
 | Proyecto de ejemplo | Responsabilidad y relaciones descritas |
@@ -38,7 +38,7 @@ Este documento resume y organiza el contenido de la wiki; no es una transcripci�
 | API del servicio | Controladores y configuración para exponer, documentar y versionar el servicio; el ejemplo referencia los demás proyectos salvo docker-compose. |
 
 - **Obligación en la wiki:** los métodos de las interfaces de acceso a datos y lógica de negocio deben devolver `Task` para permitir implementaciones asíncronas.
-- **Aplicación al Hub:** traducir la separación de responsabilidades, contratos e inyección de dependencias a una solución compatible con .NET 10 y SOLID. Validar con TI la estructura exacta de proyectos, el mecanismo de acceso a datos y la aplicación del paquete corporativo; el diagrama del Hub menciona Entity Framework como propuesta, mientras la wiki muestra Dapper como ejemplo.
+- **Aplicación al Hub:** los ejemplos de proyectos y Dapper de la wiki son referencias históricas, no la arquitectura objetivo del Hub. Por decisión posterior expresa del responsable, la arquitectura del Hub es `Hub.Api`, `Hub.Business`, `Hub.Repositories` y `Hub.Models`, con el registro de dependencias en `Program.cs`; Entity Framework Core es la tecnología de acceso a datos. Esta decisión prevalece sobre la estructura ilustrada en la wiki y el diagrama. El proveedor, el modelo final, la conexión y las migraciones aún requieren aprobación de TI y responsables.
 
 ### Dependencias mencionadas en el ejemplo de 2019
 

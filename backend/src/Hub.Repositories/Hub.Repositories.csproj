@@ -4,7 +4,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Hub.Business/Hub.Business.csproj" />
+    <ProjectReference Include="../Hub.Models/Hub.Models.csproj" />
     <PackageReference Include="Gmg.Common.Core" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 </Project>
-

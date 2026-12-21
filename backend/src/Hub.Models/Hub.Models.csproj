@@ -4,8 +4,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Hub.Domain/Hub.Domain.csproj" />
     <PackageReference Include="Gmg.Common.Core" />
   </ItemGroup>
 </Project>
-

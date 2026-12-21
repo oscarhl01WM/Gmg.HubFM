@@ -4,11 +4,11 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Api", "src\Hub.Api\Hub.Api.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A01}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Application", "src\Hub.Application\Hub.Application.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A02}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Business", "src\Hub.Business\Hub.Business.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A02}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Domain", "src\Hub.Domain\Hub.Domain.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A03}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Models", "src\Hub.Models\Hub.Models.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A03}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Infrastructure", "src\Hub.Infrastructure\Hub.Infrastructure.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A04}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.Repositories", "src\Hub.Repositories\Hub.Repositories.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A04}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hub.UnitTests", "tests\Hub.UnitTests\Hub.UnitTests.csproj", "{5E4EB15B-936E-4B46-9F1D-303671996A05}"
 EndProject

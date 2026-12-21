@@ -16,8 +16,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Hub.Api/Hub.Api.csproj" />
-    <ProjectReference Include="../../src/Hub.Application/Hub.Application.csproj" />
-    <ProjectReference Include="../../src/Hub.Domain/Hub.Domain.csproj" />
+    <ProjectReference Include="../../src/Hub.Business/Hub.Business.csproj" />
+    <ProjectReference Include="../../src/Hub.Models/Hub.Models.csproj" />
+    <ProjectReference Include="../../src/Hub.Repositories/Hub.Repositories.csproj" />
   </ItemGroup>
 </Project>
 

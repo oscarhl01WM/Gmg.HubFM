@@ -4,8 +4,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Hub.Application/Hub.Application.csproj" />
-    <ProjectReference Include="../Hub.Infrastructure/Hub.Infrastructure.csproj" />
+    <ProjectReference Include="../Hub.Business/Hub.Business.csproj" />
+    <ProjectReference Include="../Hub.Repositories/Hub.Repositories.csproj" />
     <PackageReference Include="Gmg.Common.Core" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />

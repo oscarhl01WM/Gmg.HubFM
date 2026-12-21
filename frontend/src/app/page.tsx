@@ -10,7 +10,7 @@ export default function HomePage() {
 
       <section className="panel welcome-panel" aria-labelledby="welcome-title">
         <h2 id="welcome-title">Área de trabajo</h2>
-        <p>Las funciones del Hub se incorporarán por feature.</p>
+        <p>Las funciones del Hub se incorporarán gradualmente.</p>
       </section>
     </AppShell>
   );

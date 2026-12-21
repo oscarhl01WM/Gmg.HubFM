@@ -8,28 +8,25 @@ Monorepositorio del Hub con soluciones independientes para frontend y backend. L
 - .NET SDK 10.
 - Acceso al feed NuGet corporativo para restaurar `Gmg.Common.Core` 1.1.6.
 
-Las versiones del SDK de .NET y Node.js están indicadas en `global.json` y `.node-version`.
+Las versiones de herramientas se declaran junto a cada solución: `backend/global.json` fija el SDK de .NET y `frontend/.node-version` indica Node.js.
 
 ## Arranque local
 
-Restaurar y compilar la API:
+En una terminal, entra a `backend/`. Así se aplican el SDK, el feed NuGet y las versiones de paquetes configuradas para esta solución:
 
 ```bash
-dotnet restore backend/Hub.sln
-dotnet build backend/Hub.sln --no-restore -m:1
+cd backend
+dotnet restore Hub.sln
+dotnet build Hub.sln --no-restore -m:1
+dotnet run --project src/Hub.Api
 ```
 
-Iniciar la API en una terminal:
+En otra terminal, entra a `frontend/` para instalar dependencias e iniciar Next.js:
 
 ```bash
-dotnet run --project backend/src/Hub.Api
-```
-
-Instalar dependencias e iniciar Next.js en otra terminal:
-
-```bash
-npm --prefix frontend ci
-npm --prefix frontend run dev
+cd frontend
+npm ci
+npm run dev
 ```
 
 La interfaz local usa `http://localhost:3000`. La API abre HTTP en `http://localhost:5200` y HTTPS en `https://localhost:7200`, según `launchSettings.json`. En Development, Swagger UI está en `/swagger` y el endpoint de salud en `/api/v1/health`.
@@ -38,35 +35,41 @@ Usa dos terminales: una para la API y otra para Next.js. No es necesario abrir s
 
 ## Validaciones
 
+Backend, desde `backend/`:
+
 ```bash
-dotnet test backend/Hub.sln
-npm --prefix frontend run lint
-npm --prefix frontend run test
-npm --prefix frontend run build
+dotnet test Hub.sln
+```
+
+Frontend, desde `frontend/`:
+
+```bash
+npm run lint
+npm run test
+npm run build
 ```
 
 ## Estructura
 
 - `frontend/src/app`: rutas y composición de Next.js.
-- `frontend/src/features`: módulos de negocio, uno por feature.
 - `frontend/src/shared`: componentes y utilidades verdaderamente compartidos.
 - `backend/src/Hub.Api`: interfaz HTTP, controladores y configuración de la API.
-- `backend/src/Hub.Application`: casos de uso y contratos.
-- `backend/src/Hub.Domain`: reglas y tipos del dominio.
-- `backend/src/Hub.Infrastructure`: implementaciones de persistencia e integraciones.
+- `backend/src/Hub.Business`: servicios, casos de uso, lógica, DTOs y contratos de repositorio.
+- `backend/src/Hub.Repositories`: repositorios y acceso a datos mediante Entity Framework Core.
+- `backend/src/Hub.Models`: modelos y entidades del Hub.
 - `specs`: especificaciones, planes y tareas por feature de Spec Kit.
 - `docs/insumos`: fuentes funcionales, institucionales y de diseño.
 
-La dirección de dependencias del backend es `Api → Application/Infrastructure`, `Infrastructure → Application/Domain` y `Application → Domain`. El frontend consume contratos HTTP y mantiene sus propios tipos.
+La dirección de dependencias del backend es `Api → Business/Repositories`, `Repositories → Business/Models` y `Business → Models`. `Program.cs` compone y registra las dependencias. El frontend consume contratos HTTP y mantiene sus propios tipos.
 
 ## Configuración y límites
 
 El modo de acceso propio por correo institucional y contraseña está confirmado. El cascarón no implementa cuentas ni endpoints de negocio; estos se incorporan como features, junto con autorización efectiva antes de exponer operaciones protegidas. No incluir secretos en archivos versionados. `frontend/.env.example` contiene solo configuración local no secreta.
 
-La selección del proveedor de persistencia y el esquema definitivo siguen pendientes de sus responsables. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. No se incluyen integraciones reales a HubSpot ni servicios de IA en la base.
+Entity Framework Core está definido como tecnología de acceso a datos. El proveedor, el modelo definitivo, la conexión y las migraciones siguen pendientes de aprobación; por eso el cascarón no configura persistencia ni contiene un `DbContext`. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. No se incluyen integraciones reales a HubSpot ni servicios de IA en la base.
 
-## Trabajo por features
+## Trabajo por funcionalidades
 
-Cada feature debe tener su propio directorio `specs/<id>-<nombre>/` con alcance, plan y tareas. Acordar el contrato HTTP y los permisos antes de repartir implementación entre frontend y backend. Mantener los cambios de `shared/`, contratos transversales, estructura de proyectos y migraciones bajo coordinación por PR para evitar colisiones.
+Cada funcionalidad debe tener su propio directorio `specs/<id>-<nombre>/` con alcance, plan y tareas. Esta organización de especificaciones no implica crear directorios `src/features` en el frontend. Acordar el contrato HTTP y los permisos antes de repartir implementación entre frontend y backend. Mantener los cambios de `shared/`, contratos transversales, estructura de proyectos y migraciones bajo coordinación por PR para evitar colisiones.
 
 Leer primero [AGENTS.md](AGENTS.md), la [constitución](.specify/memory/constitution.md) y los documentos relevantes de `docs/insumos/`.
