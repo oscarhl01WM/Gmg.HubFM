@@ -1,0 +1,30 @@
+# Guía de validación: AUTH-01
+
+**Estado**: Guía para el shell existente; no ejecutada durante la actualización documental.
+
+## Prerrequisitos
+
+- SDK .NET 10, Node.js 24 y dependencias de ambos proyectos.
+- Datos sintéticos; no usar secretos reales ni datos personales sin autorización.
+- Antes de usar correo real, configurar por ambiente servicio, remitente y credenciales y resolver P-15 para las llaves.
+- Consultar `frontend/AGENTS.md` y la documentación instalada de Next.js antes de editar frontend.
+
+## Comandos
+
+Desde `backend/`: `dotnet test Hub.sln`.
+
+Desde `frontend/`: `npm ci`, `npm run test`, `npm run lint` y `npm run build`.
+
+## Escenarios
+
+1. Super admin crea una cuenta y asigna exactamente un perfil; el enlace llega al correo registrado.
+2. Un correo repetido con otra capitalización se rechaza; una dirección con dominio diferente se trata como cuenta diferente.
+3. Coordinación y solicitudes sin sesión no pueden crear/desactivar usuarios ni leer/modificar parámetros.
+4. Un enlace inicial o de recuperación válido cambia la contraseña una vez; vencido, consumido, alterado o sustituido se rechaza. Una segunda solicitud invalida el anterior; probar concurrencia con datos sintéticos.
+5. La recuperación responde igual para correos existentes e inexistentes. Ante fallo de envío, el administrador recibe estado operativo sin revelar cuentas públicamente.
+6. Verificar 24 horas por defecto y cambio de vigencia por ambiente; valores de pruebas no alteran producción.
+7. Probar contraseñas por debajo de 15 y por encima de 128 caracteres, ausencia de cada clase requerida y aceptación de espacios y símbolos. Un cambio o recuperación cierra todas las sesiones.
+8. Desactivar una cuenta y comprobar que no inicia ni mantiene acceso, sus enlaces dejan de funcionar y su registro permanece.
+9. Verificar que las credenciales almacenadas están cifradas, no se devuelven al consultar parámetros y no aparecen en registros.
+
+No se selecciona herramienta de integración ni E2E; las pruebas unitarias aíslan dependencias y usan datos sintéticos.

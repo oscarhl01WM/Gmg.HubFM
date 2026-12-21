@@ -42,5 +42,5 @@ El backend usa `Gmg.Common.Core` 1.1.6 mediante `backend/NuGet.Config`. El feed 
 
 ## Revisiones humanas pendientes
 
-Persistencia y modelo final, reglas de negocio marcadas pendientes, permisos por registro, configuración de correo de recuperación, controles institucionales que apliquen al acceso de la API, Application Insights, Docker, ambientes y despliegue requieren las decisiones descritas en los documentos de proyecto. No inferir esos datos desde ejemplos históricos.
+Persistencia y modelo final, reglas de negocio marcadas pendientes, permisos por registro, valores de configuración de correo, custodia de llaves, Application Insights, Docker y despliegue requieren las decisiones descritas en los documentos de proyecto. El acceso propio de la API no tiene un control institucional adicional. Hay ambientes de pruebas y producción con parámetros independientes. No inferir datos desde ejemplos históricos.
 
