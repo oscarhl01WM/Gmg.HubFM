@@ -8,6 +8,14 @@
 
 **Razón**: Identity proporciona primitivas de gestión de usuarios, contraseñas y tokens; sus valores predeterminados no acreditan por sí solos todos los requisitos. La alternativa de seguridad desarrollada desde cero aumenta mantenimiento y riesgo. [Identity en ASP.NET Core 10](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity?view=aspnetcore-10.0), [configuración de Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-configuration?view=aspnetcore-10.0).
 
+### Ciclo de vida y edición tras clarify
+
+**Decisión**: representar la reactivación pendiente como estado lógico sin acceso hasta establecer una contraseña nueva; autorizar reenvío por Super admin o desde recuperación pública con respuesta neutral. Rechazar de manera consistente la desactivación concurrente que dejaría cero Super admin activos; preservar identidad e historial al editar.
+
+**Razón**: son comportamientos acordados en FR-005–FR-008 y FR-018–FR-019. La comparación y la transición deben ser coherentes incluso con solicitudes simultáneas; una comprobación aislada en la interfaz no garantiza el resultado.
+
+**Alternativas consideradas**: restaurar acceso con contraseña previa o depender solo del botón del administrador se descartan por las aclaraciones aceptadas. El mecanismo físico de transacción y estado se decide junto con el proveedor y modelo aprobados. El cambio de correo permanece bloqueado por AUTH-01-P06 y el cambio de perfil del último Super admin por AUTH-01-P07; no se infiere confirmación de correo ni revocación adicional mientras estén pendientes.
+
 ## Política de contraseña
 
 **Propuesta**: 15–128 caracteres, al menos una mayúscula, una minúscula y un dígito; permitir espacios y símbolos, sin exigir símbolos. Al cambiar o recuperar se revocan las sesiones abiertas.
