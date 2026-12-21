@@ -1,10 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 0.3.0 → 1.0.0 (MAJOR: replace the backend and frontend architecture decisions)
+Version change: 1.0.0 → 1.1.0 (MINOR: approve the EF Core SQL Server provider)
 Modified principles: IV. Architecture and Technologies
-Added decisions: backend Api/Business/Repositories/Models structure; Entity Framework Core selection; page/route-based frontend organization
-Superseded decisions: Application/Domain/Infrastructure project structure; frontend src/features organization; pending Entity Framework choice
-Follow-up TODOs: approve the database provider, final data model, connection, and migrations before configuring persistence
+Added decisions: Microsoft SQL Server provider for Entity Framework Core, confirmed by the responsible person as approved by TI in Codex on 2026-12-21
+Removed decisions: none
+Follow-up TODOs: approve the final data model, connection, and migrations before configuring persistence
 -->
 # Constitución del proyecto — Hub Fundación Monge
 
@@ -41,7 +41,7 @@ Follow-up TODOs: approve the database provider, final data model, connection, an
 
 - El backend será una API en **.NET 10** organizada en cuatro proyectos: `Hub.Api` contiene controladores y composición; `Hub.Business` contiene servicios, casos de uso, lógica de negocio, DTOs y contratos de repositorio; `Hub.Repositories` contiene las implementaciones de repositorio y el acceso a datos; `Hub.Models` contiene los modelos y entidades. No se usa un proyecto `Hub.Infrastructure`.
 - La dirección de dependencias es `Hub.Api → Hub.Business/Hub.Repositories`, `Hub.Repositories → Hub.Business/Hub.Models` y `Hub.Business → Hub.Models`. `Hub.Models` no depende de los otros proyectos. Los controladores se limitan a HTTP. `Program.cs` es el punto de composición y registra las dependencias y la configuración de la aplicación; no se delega ese registro a un proyecto de infraestructura.
-- **Entity Framework Core** es la tecnología definida para el acceso a datos en `Hub.Repositories`. SQL Server es la plataforma de datos objetivo, pero el proveedor concreto, el modelo final, la conexión y las migraciones requieren aprobación de TI y responsables. No crear un `DbContext`, configurar conexiones ni generar migraciones contra el modelo provisional antes de esas decisiones.
+- **Entity Framework Core** es la tecnología definida para el acceso a datos en `Hub.Repositories`. TI aprobó el proveedor de Entity Framework Core para SQL Server, según confirmó el responsable en Codex el 2026-12-21. El modelo final, la conexión y las migraciones siguen requiriendo aprobación de TI y responsables. No crear un `DbContext`, configurar conexiones ni generar migraciones contra el modelo provisional antes de esas decisiones.
 - La aplicación frontend principal utiliza **React y Next.js**; por decisión del responsable no utiliza Vite. El frontend consume la API y no se conecta directamente a SQL Server.
 - Organizar las páginas y rutas del frontend en `frontend/src/app`; no crear `frontend/src/features`. Usar `frontend/src/shared` solo para elementos con un uso transversal real. Mantener los tipos del frontend propios del contrato HTTP, separados de los modelos internos del backend.
 - Mantener el frontend y cada servicio como soluciones independientes, con modelos propios y límites explícitos. Utilizar operaciones asíncronas para E/S y en los contratos que correspondan. Los proyectos .NET usarán `Gmg.Common.Core` 1.1.6; TI confirmó su disponibilidad y compatibilidad con .NET 10. El feed corporativo se configura sin guardar credenciales en el repositorio.
@@ -91,4 +91,4 @@ Esta constitución gobierna las especificaciones, planes, tareas e implementaci�
 
 Las revisiones de especificaciones, planes, tareas e implementación deben comprobar conformidad con los principios y controles aplicables. Las decisiones pendientes de negocio, seguridad, arquitectura o integración se resuelven con las personas responsables antes de implementar el comportamiento afectado o habilitar datos y efectos externos reales. Las excepciones se registran con su justificación, alcance, responsable e impacto.
 
-**Versión:** 1.0.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-21
+**Versión:** 1.1.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-21

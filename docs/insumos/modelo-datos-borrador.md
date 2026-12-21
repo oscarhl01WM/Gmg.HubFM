@@ -358,7 +358,7 @@ erDiagram
 - **HubSpotBusinessId** identifica el negocio; **HubSpotContactId** identifica el contacto. La aplicación muestra primero el negocio activo y permite consultar los históricos.
 - **StayPeriodValue** corresponde a la propiedad cuyo nombre interno conocido es `periodo_de_ingreso`; en pantalla se llama “periodo de permanencia”. **BusinessPeriodValue** es otra propiedad posible y su nombre interno queda pendiente de confirmación.
 - **HubSpotOwnerId** conserva el propietario informado por HubSpot. La delegación de acceso no transfiere ni cambia esa propiedad.
-- **CoordinatorUserId** es la relación local usada para determinar cartera propia o delegada. El mapeo entre la propiedad de coordinación de HubSpot y una persona usuaria está pendiente; el valor externo se conserva sin asumir una equivalencia.
+- **CoordinatorUserId** es una relación conceptual candidata para determinar cartera propia o delegada; su persistencia forma parte del modelo provisional. El responsable confirmó que `coordinador_a_cargo` es de tipo Usuario de HubSpot y que el correo se compara con el nombre de usuario del Hub, sin exigir verificación adicional. Según HubSpot, su valor es el ID de propietario con el que se consulta el correo; falta validar el acceso real. No se infiere una equivalencia por nombre ni que el coordinador sea el propietario principal del negocio.
 - Un contacto puede tener varios negocios históricos, pero solo uno puede estar activo simultáneamente. Los estados de negocio son valores de HubSpot; “Excluido” es la etiqueta visible para el estado interno correspondiente.
 
 ### Rutas y asignaciones por negocio
@@ -432,7 +432,7 @@ La condición para una ruta con cero actividades concretas y cero requisitos se 
 
 1. Confirmar que “negocio” corresponde al objeto Deal de HubSpot y validar tipo, formato y longitud de **HubSpotBusinessId**, **HubSpotContactId** y el eventual **HubSpotActivityId**.
 2. Confirmar el nombre interno de la propiedad del periodo del negocio si es distinto de **periodo_de_ingreso** (periodo de permanencia).
-3. Definir la propiedad de coordinación en HubSpot, cómo se vincula con **APP_USER** y cómo se resuelve un valor que no corresponde a una persona activa.
+3. Validar el acceso al propietario identificado por `coordinador_a_cargo` y a su estado. Su correo se compara con el nombre de usuario de **APP_USER**, sin exigir verificación adicional; si está desactivado o no se puede determinar su estado, esa asignación no concede edición por cartera propia.
 4. Definir valores y escalas de nota, asistencia, aprobado/reprobado y completitud de módulos, incluidos datos válidos y correcciones.
 5. Aprobar escala, pesos, materias, fórmula y redondeo de notas de colegio/CECI. Confirmar política de retención y referencia del archivo de imagen.
 6. Definir el worker de HubSpot: objeto y propiedades destino, negocio al que escribe, permisos, estados, errores, reintentos y trazabilidad. El prototipo no hace escrituras reales.
