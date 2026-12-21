@@ -1,0 +1,52 @@
+# Investigación de diseño: HUB-01
+
+**Fecha**: 2026-12-21. Las decisiones siguientes son de diseño propuesto; no sustituyen las aprobaciones de D01–D05 ni la definición futura D06 en [plan.md](plan.md). No se consultaron datos ni configuración de la cuenta de HubSpot.
+
+## Identidad y alcance
+
+- **Decisión**: usar `HubspotDealId` como llave externa opaca por identidad local y `HubspotContactId` como vínculo no único; solo pipeline `713763098`, incluidos activos e históricos elegibles. Crear estudiantes nuevos; conservar sin actualización los existentes cuyo contacto único no haya cambiado. Cero o varios contactos distintos: fallo del negocio; uno diferente: actualizar solo `HubspotContactId`, conservando los demás datos y relaciones.
+- **Motivo**: FR-002–004/015–018 y aclaraciones del responsable; un contacto puede tener varios negocios.
+- **Alternativas**: llave de contacto, fusionar negocios, actualizar estudiantes existentes sin cambio de contacto o escoger un contacto entre varios; descartadas por las reglas y aclaraciones.
+- **Pendiente**: D01/D02/D04; la cohorte, el estado activo, los archivados y el modelo físico no se deducen del pipeline. El límite de 160 estudiantes no es un `limit` de negocios.
+
+## Lectura de HubSpot
+
+- **Decisión**: diseñar un cliente de solo lectura que filtre por pipeline, recorra todas las páginas y lea asociaciones deal–contact de forma completa. Contar contactos distintos, no etiquetas de asociación; no inferir unicidad desde una página parcial. Solicitar solo campos aprobados.
+- **Motivo**: [HubSpot CRM Search](https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm) documenta filtros y paginación y advierte consistencia eventual y exclusión de objetos archivados; [asociaciones CRM](https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide) documenta asociaciones y etiquetas. Histórico de negocio y objeto archivado no son sinónimos.
+- **Alternativas**: listar todo y filtrar nombres localmente, aceptar solo la primera página o usar la primera asociación; descartadas por alcance y calidad de identidad.
+- **Pendiente**: D02 determina propiedades internas, filtros de cohorte/estado, permisos, cuenta y cobertura de archivados. Antes de activar, validar versión, límites y comportamiento de la cuenta. Paginación interrumpida no implica ausencia ni autoriza borrar.
+
+## Worker e inicio manual
+
+- **Decisión**: worker ejecutable en solución independiente; el Hub inicia la ejecución y consulta su estado por el contrato de [API y worker](contracts/api-y-worker.md). El worker accede a datos del Hub mediante la API, con identidad de servicio independiente. La composición y el adaptador de inicio dependen del entorno aprobado.
+- **Motivo**: aclaración del responsable y constitución IV; preserva el límite de acceso a datos y permite preparar la ejecución nocturna.
+- **Alternativas**: proceso programado dentro de la API, acceso directo del worker a base de datos o tratar una cola en memoria como solución distribuida; descartadas por el alcance o los límites institucionales.
+- **Pendiente**: D05 para mecanismo de arranque/transporte, identidad, exclusión durable y revocación; D03 para alojamiento y programación futura. No asumir que la arquitectura de hosting existe.
+
+## Estado, concurrencia y fallos
+
+- **Decisión**: propuesta de una ejecución activa por entorno, con identificador, estados y conteos de creados, contactos actualizados, existentes sin cambios y fallidos; rechazo explícito de un inicio simultáneo. Registro de fin `parcial` o `fallida` si faltan páginas o fallan operaciones, sin atribuir conteos a negocios no procesados. Creación y cambio de contacto atómicos e idempotentes por deal; sin actualización cuando el contacto no cambia.
+- **Motivo**: el operador debe distinguir finalización de una lectura incompleta y los reintentos no deben duplicar. El control debe ser compartido y recuperable para múltiples instancias.
+- **Alternativas**: borrar negocios que no aparecen, marcar todo completo tras un fallo, o exclusión solo en memoria; descartadas por riesgo de pérdida o concurrencia.
+- **Pendiente**: D04/D05 para persistencia del estado, expiración, recuperación y garantía de exclusión. Cuando no puedan garantizarse, mantener el inicio deshabilitado; en unitarias usar dobles.
+
+## Identidad y secretos
+
+- **Decisión**: el usuario pide una service key para HubSpot; el tipo efectivo y scopes se aprueban en D02. En desarrollo cada host que necesite la credencial la carga mediante User Secrets asociado a ese host; User Secrets no cifra sus valores. API y worker no comparten secretos automáticamente. Un secreto de HubSpot nunca es la identidad API↔worker.
+- **Motivo**: mínimo privilegio y aislamiento; [Microsoft, secretos en desarrollo](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0); [HubSpot, Service Keys](https://developers.hubspot.com/changelog/service-keys).
+- **Alternativas**: almacenar la clave en `appsettings`, comandos versionados, navegador o logs; descartadas. No asumir Private App ni sistema de secretos productivo específico.
+- **Pendiente**: D02/D05, gestor aprobado, permisos de cada host y controles institucionales para API.
+
+## Consulta en vivo y revocación
+
+- **Decisión**: el perfil CRM se obtiene cuando se solicita, con campos aprobados y permiso de servidor por registro; si no está disponible se informa el error. El cambio de contacto altera la persona consultada pero conserva los vínculos del negocio según FR-018.
+- **Motivo**: FR-007/008/018 y constitución II–III.
+- **Alternativas**: caché persistente de nombre/responsable como sustituto de la fuente, inferir permiso por nombre o exponer DTOs de HubSpot sin filtrar; descartadas.
+- **Pendiente**: D01/D02 para efecto contractual, mapeo de coordinación y consultas de HUB-02; D05 para definir la revocación durante una ejecución asíncrona, sin afirmar que una validación inicial la resuelve.
+
+## Memoria caché futura
+
+- **Decisión**: mantener en HUB-01 un puerto de lectura de perfil que reciba los IDs vigentes de negocio y contacto, con implementación directa a HubSpot por cada solicitud. Preparar el límite para una futura memoria caché con actualización prevista cada dos horas, sin crearla ni habilitarla ahora.
+- **Motivo**: la consulta directa respeta FR-007/008 hoy y permite añadir luego una implementación o capa que reutilice el puerto. La autorización debe seguir en el servicio y verificarse por acción y registro en cada solicitud.
+- **Alternativas**: implementar caché o programar una actualización en HUB-01; descartadas por el alcance solicitado. Cachear permisos o servir el perfil anterior después de cambiar el contacto también se descarta como sustituto de la validación.
+- **Pendiente**: D06 define datos permitidos, protección, retención, aislamiento, cómo se aplica la actualización cada dos horas, invalidación ante cambio de contacto, permisos con cambios de responsable y manejo de vencimiento/fallo. La feature futura debe revisar FR-007/008 y aceptación antes de habilitarlo.
