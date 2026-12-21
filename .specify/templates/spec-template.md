@@ -103,6 +103,46 @@
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
+## Chequeo de constitución *(obligatorio)*
+
+<!--
+  Revisar la versión vigente de .specify/memory/constitution.md para esta
+  feature. Describir requisitos y límites verificables desde la perspectiva
+  funcional; dejar las decisiones de implementación para el plan. Para cada
+  tema, indicar cómo aplica y referenciar los requisitos o fuentes relevantes.
+  Si un tema no aplica, explicar por qué. Evitar respuestas genéricas como
+  «cumple» sin evidencia ni alcance.
+-->
+
+**Versión de la constitución revisada**: [versión]
+
+| Tema | Aplicación a esta feature y referencias |
+|------|------------------------------------------|
+| Alcance y trazabilidad | [Historias del backlog, reglas, exclusiones y conflictos aplicables; distinguir IDs del backlog y de reglas] |
+| Datos y reglas de negocio | [Entidades, fuentes de referencia, historial, validaciones y cálculos aplicables] |
+| Seguridad, permisos y privacidad | [Acceso por acción y registro, datos personales y restricciones aplicables] |
+| Arquitectura y límites | [Restricciones constitucionales y límites entre sistemas que afecten los requisitos] |
+| HubSpot, IA y efectos externos | [Lecturas, escrituras, uso de IA, aprobaciones y límites aplicables] |
+| Interfaz y accesibilidad | [Sistema visual, marca, accesibilidad y necesidades responsivas aplicables] |
+| Pruebas unitarias y documentación | [Comportamientos relevantes y documentación requeridos por la constitución] |
+
+## Decisiones pendientes *(obligatorio)*
+
+<!--
+  Registrar conflictos, reglas sin definir y aprobaciones pendientes relevantes
+  para esta feature. Conservar los IDs existentes y citar sus fuentes; asignar
+  un ID propio cuando no exista. Identificar responsables confirmados o
+  propuestos. No inferir reglas productivas ni aprobar decisiones en su nombre.
+  Las decisiones sin resolver bloquean implementar el comportamiento afectado
+  o habilitar datos y efectos externos reales, según corresponda, sin bloquear
+  trabajo independiente. Mantener esta tabla actualizada al resolverlas.
+  Si no hay decisiones pendientes, indicarlo explícitamente.
+-->
+
+| ID y fuente | Decisión o conflicto | Responsable | Impacto | Trabajo bloqueado y trabajo que puede avanzar | Estado / resolución |
+|-------------|----------------------|-------------|---------|-----------------------------------------------|---------------------|
+| [ID y referencia] | [Decisión por resolver] | [Persona o área; indicar si es propuesta] | [Requisitos o comportamiento afectados] | [Límite aplicable y trabajo independiente] | [Pendiente o decisión aprobada con referencia] |
+
 ## Success Criteria *(mandatory)*
 
 <!--

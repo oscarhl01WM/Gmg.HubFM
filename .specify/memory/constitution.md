@@ -1,8 +1,8 @@
 <!--
 Sync Impact Report
-Version change: 0.2.7 → 0.2.8 (PATCH: confirm package and authentication decisions; defer observability and deployment setup)
-Modified principles: III–IV and Development Workflow
-Added sections: none
+Version change: 0.2.7 → 0.3.0 (MINOR: add project-wide development conventions)
+Modified principles: none
+Added sections: development conventions reference in Development Workflow
 Removed sections: none
 Follow-up TODOs: none
 -->
@@ -73,8 +73,11 @@ Follow-up TODOs: none
 
 Insumos: [alcance funcional final del Hub](../../docs/insumos/alcance-funcional-final-del-hub-fundacion-monge.pdf); [backlog ajustado](../../docs/insumos/backlog-propuesto-hub-y-buzones-fundacion-monge-ajustado.xlsx), únicamente en lo aplicable al Hub; [reglas de negocio y decisiones técnicas](../../docs/insumos/reglas-negocio-y-decisiones-tecnicas.md); [modelo de datos borrador](../../docs/insumos/modelo-datos-borrador.md); [diagrama de arquitectura propuesto](../../docs/insumos/diagrama-arquitectura.png); [sistema visual del Hub](../../docs/insumos/sistema-visual-hub/README.md); y [lineamientos extraídos de la wiki institucional](../../docs/insumos/lineamientos-wiki-grupo-monge.md). Las decisiones y fechas del backlog son propuestas y no modifican el contrato por sí solas.
 
+Las convenciones de desarrollo están definidas en [convenciones-de-desarrollo.md](../../docs/insumos/convenciones-de-desarrollo.md) y aplican a todos los artefactos nuevos y modificados del proyecto.
+
 ## Development Workflow
 
+- Las [convenciones de desarrollo](../../docs/insumos/convenciones-de-desarrollo.md) DEBEN consultarse y aplicarse siempre que se cree o modifique un artefacto del proyecto. Incluyen el idioma de documentación y código, el formato de nombres de ramas y la ubicación de artefactos generados con Spec Kit.
 - El código y los artefactos del proyecto se alojarán en **Azure DevOps**. Usar repositorios, ramas, revisiones por pull request y pipelines conforme a los lineamientos institucionales; el proceso de publicación a UAT y producción requiere validación de TI y responsables del producto.
 - Cada especificación y plan de Spec Kit DEBE incluir una comprobación de esta constitución: alcance y conflictos, permisos, privacidad, límites CRM/IA, diseño responsivo, pruebas unitarias, documentación y decisiones pendientes. Los conflictos no resueltos bloquean la implementación del comportamiento afectado.
 - Los responsables de negocio y TI deberán confirmar alcance, seguridad, integración y arquitectura antes de habilitar datos o efectos externos reales. El historial de decisiones debe distinguir lo aprobado de propuestas y ejemplos.
@@ -86,4 +89,4 @@ Esta constitución gobierna las especificaciones, planes, tareas e implementaci�
 
 Las revisiones de especificaciones, planes, tareas e implementación deben comprobar conformidad con los principios y controles aplicables. Las decisiones pendientes de negocio, seguridad, arquitectura o integración se resuelven con las personas responsables antes de implementar el comportamiento afectado o habilitar datos y efectos externos reales. Las excepciones se registran con su justificación, alcance, responsable e impacto.
 
-**Versión:** 0.2.8 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-21
+**Versión:** 0.3.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-21
