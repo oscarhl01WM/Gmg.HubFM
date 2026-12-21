@@ -7,14 +7,14 @@
 - **Decisión**: usar `HubspotDealId` como llave externa opaca por identidad local y `HubspotContactId` como vínculo no único; solo pipeline `713763098`, incluidos activos e históricos elegibles. Crear estudiantes nuevos; conservar sin actualización los existentes cuyo contacto único no haya cambiado. Cero o varios contactos distintos: fallo del negocio; uno diferente: actualizar solo `HubspotContactId`, conservando los demás datos y relaciones.
 - **Motivo**: FR-002–004/015–018 y aclaraciones del responsable; un contacto puede tener varios negocios.
 - **Alternativas**: llave de contacto, fusionar negocios, actualizar estudiantes existentes sin cambio de contacto o escoger un contacto entre varios; descartadas por las reglas y aclaraciones.
-- **Pendiente**: D01/D02/D04; la cohorte, el estado activo, los archivados y el modelo físico no se deducen del pipeline. El límite de 160 estudiantes no es un `limit` de negocios.
+- **Pendiente**: D01/D02/D04; el modelo físico y los permisos no se deducen del pipeline. El responsable confirmó incluir archivados, que `estado = Activo` identifica un negocio activo y que un estado vacío o desconocido causa fallo sin alterar el registro. La instrucción posterior no usa `periodo_de_ingreso` como filtro ni establece un límite automático; D01 conserva pendiente el impacto contractual frente a la referencia inicial de 160 estudiantes.
 
 ## Lectura de HubSpot
 
-- **Decisión**: diseñar un cliente de solo lectura que filtre por pipeline, recorra todas las páginas y lea asociaciones deal–contact de forma completa. Contar contactos distintos, no etiquetas de asociación; no inferir unicidad desde una página parcial. Solicitar solo campos aprobados.
-- **Motivo**: [HubSpot CRM Search](https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm) documenta filtros y paginación y advierte consistencia eventual y exclusión de objetos archivados; [asociaciones CRM](https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide) documenta asociaciones y etiquetas. Histórico de negocio y objeto archivado no son sinónimos.
+- **Decisión**: diseñar un cliente de solo lectura que seleccione el pipeline, recorra todas las páginas y lea asociaciones deal–contact de forma completa. Para archivados, usar una lectura separada que permita listarlos, comprobar el pipeline con metadatos mínimos aprobados y descartar otros negocios sin procesarlos ni persistirlos. Contar contactos distintos, no etiquetas de asociación; no inferir unicidad desde una página parcial. Solicitar solo campos aprobados.
+- **Motivo**: [HubSpot CRM Search](https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm) documenta filtros y paginación y advierte consistencia eventual y exclusión de objetos archivados. El [listado de deals](https://developers.hubspot.com/docs/api-reference/latest/crm/objects/deals/get-deals) documenta `archived=true` para obtener solo archivados, y [asociaciones CRM](https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide) documenta asociaciones y etiquetas. Histórico de negocio y objeto archivado no son sinónimos.
 - **Alternativas**: listar todo y filtrar nombres localmente, aceptar solo la primera página o usar la primera asociación; descartadas por alcance y calidad de identidad.
-- **Pendiente**: D02 determina propiedades internas, filtros de cohorte/estado, permisos, cuenta y cobertura de archivados. Antes de activar, validar versión, límites y comportamiento de la cuenta. Paginación interrumpida no implica ausencia ni autoriza borrar.
+- **Pendiente**: D02 determina las demás propiedades, permisos y cuenta; debe validar si el acceso autorizado permite listar archivados y recuperar sus propiedades y asociaciones, así como la lectura mínima de metadatos ajenos al pipeline cuando sea necesaria para filtrar. No asumir que se puedan recuperar registros purgados. La propiedad de estado y el tratamiento de valores ausentes/desconocidos fueron confirmados; no aplicar filtro por `periodo_de_ingreso`. Paginación interrumpida no implica ausencia ni autoriza borrar.
 
 ## Worker e inicio manual
 
@@ -32,17 +32,19 @@
 
 ## Identidad y secretos
 
-- **Decisión**: el usuario pide una service key para HubSpot; el tipo efectivo y scopes se aprueban en D02. En desarrollo cada host que necesite la credencial la carga mediante User Secrets asociado a ese host; User Secrets no cifra sus valores. API y worker no comparten secretos automáticamente. Un secreto de HubSpot nunca es la identidad API↔worker.
+- **Decisión**: el responsable confirmó que la service key de HubSpot ya tiene autorizada la lectura de negocios, contactos y usuarios. Los nombres concretos de los scopes y su funcionamiento en los escenarios de archivados y asociaciones no se han comprobado en esta sesión. En desarrollo cada host que necesite la credencial la carga mediante User Secrets asociado a ese host; User Secrets no cifra sus valores. API y worker no comparten secretos automáticamente. Un secreto de HubSpot nunca es la identidad API↔worker.
 - **Motivo**: mínimo privilegio y aislamiento; [Microsoft, secretos en desarrollo](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0); [HubSpot, Service Keys](https://developers.hubspot.com/changelog/service-keys).
 - **Alternativas**: almacenar la clave en `appsettings`, comandos versionados, navegador o logs; descartadas. No asumir Private App ni sistema de secretos productivo específico.
-- **Pendiente**: D02/D05, gestor aprobado, permisos de cada host y controles institucionales para API.
+- **Pendiente**: D02/D05, validar los escenarios de archivados y asociaciones, el gestor aprobado, permisos de cada host y controles institucionales para API.
 
 ## Consulta en vivo y revocación
 
-- **Decisión**: el perfil CRM se obtiene cuando se solicita, con campos aprobados y permiso de servidor por registro; si no está disponible se informa el error. El cambio de contacto altera la persona consultada pero conserva los vínculos del negocio según FR-018.
+- **Decisión**: el perfil CRM se obtiene cuando se solicita, con campos aprobados y permiso de servidor por registro; si no está disponible se informa el error. El responsable confirmó `contact.firstname`, `contact.cedula`, `deal.especialidad` y `deal.coordinador_a_cargo`. El cambio de contacto altera la persona consultada pero conserva los vínculos del negocio según FR-018.
 - **Motivo**: FR-007/008/018 y constitución II–III.
 - **Alternativas**: caché persistente de nombre/responsable como sustituto de la fuente, inferir permiso por nombre o exponer DTOs de HubSpot sin filtrar; descartadas.
-- **Pendiente**: D01/D02 para efecto contractual, mapeo de coordinación y consultas de HUB-02; D05 para definir la revocación durante una ejecución asíncrona, sin afirmar que una validación inicial la resuelve.
+- **Coordinación**: el responsable confirmó que `coordinador_a_cargo` es de tipo Usuario de HubSpot y que su correo se compara con el nombre de usuario del Hub, sin verificación adicional. La [documentación de propiedades](https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/guide) indica usar el `id` de propietario para propiedades de usuario, y la [API de propietarios](https://developers.hubspot.com/docs/api-reference/legacy/crm/owners/guide) permite consultar ese `id` y devuelve el correo. El responsable observó que `id` y `userId` coinciden en los coordinadores consultados; esa muestra no demuestra que sean intercambiables. La propiedad tampoco implica ser el propietario principal del negocio.
+- **Estado de coordinación**: el responsable confirmó que un usuario desactivado en HubSpot no conserva edición por cartera propia a partir de esa asignación, aunque su cuenta del Hub siga activa. Si el estado no puede determinarse, tampoco se concede ese permiso; se mantienen las demás reglas de autorización. La API de propietarios documenta propietarios archivados para usuarios desactivados; la lectura y evaluación del estado requieren validación técnica.
+- **Pendiente**: D01/D02 para efecto contractual, validación técnica de acceso al propietario y su estado y consultas de HUB-02; D05 para definir la revocación durante una ejecución asíncrona, sin afirmar que una validación inicial la resuelve.
 
 ## Memoria caché futura
 
