@@ -31,3 +31,7 @@ Asociado a una cuenta activa, con propósito de establecimiento inicial o recupe
 ## Sesión y evento de seguridad
 
 Las sesiones se revocan al cambiar o restablecer contraseña y al desactivar la cuenta. Los eventos registran actor cuando exista, acción, resultado y fecha UTC, sin contraseña, token, enlace o credenciales. Retención y limpieza de eventos están pendientes en P-12; las cuentas no se eliminan.
+
+## Estado operativo de correo
+
+El estado por ambiente registra el resultado y la fecha de la operación de envío o de la falta de configuración. Su consulta está reservada a Super admin y no incluye destinatarios, enlaces, tokens ni credenciales. La persistencia y retención se alinean con las decisiones de P-12 y el modelo aprobado.

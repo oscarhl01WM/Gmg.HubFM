@@ -9,7 +9,9 @@
 - [x] Historias, actores, prioridad y criterios de aceptación definidos.
 - [x] Correo sin distinción de mayúsculas, perfil único y desactivación definidos.
 - [x] Alta, recuperación, expiración y sustitución de enlaces definidos.
+- [x] Cambio de contraseña autenticado, fallos de validación y revocación de sesiones definidos.
 - [x] Parámetros por ambiente, cifrado de secretos y permisos definidos.
+- [x] Estado operativo de correo protegido y sin datos sensibles definido.
 - [x] Política definida, sesiones, ausencia de límites y decisiones pendientes identificadas.
 - [x] Alcance, dependencias, trazabilidad y comprobación constitucional documentados.
 

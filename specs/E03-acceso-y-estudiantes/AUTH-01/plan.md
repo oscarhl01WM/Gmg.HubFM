@@ -4,7 +4,7 @@
 
 ## Resumen
 
-Super admin crea y desactiva usuarios, asigna un único perfil y configura los parámetros de correo por ambiente. El alta envía un enlace para establecer la primera contraseña; la recuperación envía otro con respuesta pública neutral. Los enlaces son de un uso, vencen según el parámetro en horas (24 por defecto) y una nueva solicitud invalida el anterior. El cambio de contraseña revoca las sesiones abiertas.
+Super admin crea y desactiva usuarios, asigna un único perfil y configura los parámetros de correo por ambiente. El alta envía un enlace para establecer la primera contraseña; la recuperación envía otro con respuesta pública neutral. Los enlaces son de un uso, vencen según el parámetro en horas (24 por defecto) y una nueva solicitud invalida el anterior. La persona autenticada también puede cambiar su propia contraseña tras verificar la actual; un cambio exitoso revoca todas sus sesiones, incluida la actual.
 
 La API implementa identidad propia, sin control institucional adicional. ASP.NET Core Identity es candidato mantenido; la elección y el diseño de sesiones deben satisfacer el contrato. Los secretos de correo persistidos en BD se cifran y el mecanismo de custodia de llaves queda pendiente.
 
@@ -29,7 +29,7 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 | Seguridad, permisos y privacidad | Cumple en requisitos; P-12 y P-15 pendientes para retención y llaves. | Contrato reserva secretos, exige revocación y no aplica límites de solicitudes por decisión expresa. |
 | Arquitectura | Cumple con proyectos existentes y API propia. | Cumple en diseño; implementación de identidad y claves pendiente de definir. |
 | HubSpot, IA y efectos externos | No aplica a HubSpot e IA; correo sujeto a configuración y conectividad. | Cumple: adaptador de correo por ambiente, sin dependencia de GOB-03. |
-| Interfaz y accesibilidad | Aplican sistema visual, roles y responsividad. | Formularios de usuarios, recuperación y parámetros; permisos efectivos en API. |
+| Interfaz y accesibilidad | Aplican sistema visual, roles y responsividad. | Formularios de acceso, usuarios, recuperación, cambio de contraseña y parámetros; verificar teclado, foco, etiquetas, contraste, tamaños y zoom. Permisos efectivos en API. |
 | Pruebas y documentación | Aplican pruebas unitarias y guía operativa. | Escenarios en [quickstart.md](quickstart.md); no se selecciona integración/E2E. |
 
 ## Decisiones pendientes y dependencias
@@ -43,6 +43,7 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 | P-12 | Desactivación sin eliminación resuelta; plazo de retención de eventos y otros datos pendiente con responsables. | No cerrar política productiva de limpieza hasta decisión. |
 | P-15 | Pruebas/producción, cifrado de secretos en BD y ausencia de gestor corporativo resueltos. | Definir y aprobar dónde se guarda la llave fuera de BD y código, acceso, rotación, respaldo y recuperación antes de habilitar secretos reales. Topología y despliegue pendientes. |
 | AUTH-01-P04 | Política de contraseña definida según recomendación solicitada. | Documentada en spec; NIST recomienda no imponer composición. |
+| AUTH-01-P05 | Incluido el cambio de contraseña autenticado con verificación de la contraseña actual. | Revocar todas las sesiones al completar el cambio; credencial y sesiones intactas ante validación fallida. |
 
 ## Estructura del proyecto
 
@@ -52,11 +53,11 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 
 ### Código existente y rutas propuestas
 
-- `backend/src/Hub.Api/Controllers/`: controladores HTTP de usuarios, recuperación y parámetros.
+- `backend/src/Hub.Api/Controllers/`: controladores HTTP de usuarios, recuperación, cambio de contraseña y parámetros.
 - `backend/src/Hub.Business/`: casos de uso, contratos y DTOs; `backend/src/Hub.Models/`: entidades.
 - `backend/src/Hub.Repositories/`: persistencia EF Core una vez aprobado el esquema.
 - `backend/tests/Hub.UnitTests/`: pruebas unitarias.
-- `frontend/src/app/`: rutas de usuarios, recuperación y parámetros generales. `frontend/src/shared/` solo para elementos transversales.
+- `frontend/src/app/`: rutas de usuarios, recuperación, cambio de contraseña y parámetros generales. `frontend/src/shared/` solo para elementos transversales.
 
 No crear `Hub.Infrastructure` ni `frontend/src/features`. Consultar `frontend/AGENTS.md` y la documentación local de Next.js antes de implementar.
 

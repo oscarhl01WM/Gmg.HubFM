@@ -19,11 +19,11 @@ Como Super admin quiero crear cuentas y desactivarlas para controlar quién acce
 3. **Dado** un Super admin autenticado, **cuando** desactiva una cuenta, **entonces** esta no puede iniciar ni mantener sesiones y su registro se conserva.
 4. **Dado** una persona sin perfil Super admin, **cuando** intenta crear o desactivar una cuenta directamente, **entonces** la API deniega la operación.
 
-### Historia 2: Establecer y recuperar contraseña (P1)
+### Historia 2: Establecer, recuperar y cambiar contraseña (P1)
 
-Como usuario quiero establecer mi primera contraseña y recuperarla mediante un enlace enviado a mi correo.
+Como usuario quiero establecer mi primera contraseña y recuperarla mediante un enlace enviado a mi correo, o cambiarla desde una sesión activa verificando la contraseña actual.
 
-**Prueba independiente**: Con una cuenta y correo sintéticos configurados, establecer y recuperar la contraseña, confirmar que la sesión anterior se cierra y que los enlaces usados, sustituidos y vencidos se rechazan.
+**Prueba independiente**: Con una cuenta y correo sintéticos configurados, establecer y recuperar la contraseña; con sesión activa, cambiarla verificando la contraseña actual. Confirmar que todas las sesiones se cierran y que los enlaces usados, sustituidos y vencidos se rechazan.
 
 1. **Dado** un enlace inicial válido, **cuando** la persona establece una contraseña válida, **entonces** la cuenta puede autenticarse y el enlace queda consumido.
 2. **Dado** un correo existente o inexistente, **cuando** se solicita recuperación, **entonces** la respuesta pública es neutral y equivalente; solo la cuenta existente recibe un enlace en su dirección registrada.
@@ -31,6 +31,9 @@ Como usuario quiero establecer mi primera contraseña y recuperarla mediante un 
 4. **Dado** un enlace válido, **cuando** se establece o cambia una contraseña válida, **entonces** se revocan todas las sesiones abiertas y el enlace queda invalidado.
 5. **Dado** un enlace usado, sustituido, vencido, inválido o alterado, **cuando** se intenta usar, **entonces** no se cambia la contraseña.
 6. **Dado** un intento con una contraseña fuera de la política, **cuando** se envía, **entonces** se rechaza y se indican los requisitos sin registrar la contraseña.
+7. **Dada** una persona autenticada con cuenta activa, **cuando** proporciona su contraseña actual correcta y una nueva que cumple la política, **entonces** se actualiza su propia contraseña, se revocan todas sus sesiones incluida la actual y debe iniciar sesión de nuevo.
+8. **Dada** una contraseña actual incorrecta o una nueva que incumple la política, **cuando** se solicita el cambio autenticado, **entonces** se rechaza sin cambiar la credencial ni revocar las sesiones; se indica el error sin registrar contraseñas.
+9. **Dada** una solicitud sin sesión válida o con cuenta desactivada, **cuando** se intenta cambiar la contraseña desde una sesión, **entonces** se deniega la operación.
 
 ### Historia 3: Configurar correo y vigencia por ambiente (P1)
 
@@ -41,7 +44,8 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 1. **Dado** un Super admin autenticado, **cuando** configura remitente, servicio, credenciales y vigencia en horas, **entonces** se guardan para ese ambiente; la vigencia predeterminada es 24 horas.
 2. **Dado** un usuario sin perfil Super admin, **cuando** consulta o modifica parámetros, **entonces** la API lo rechaza.
 3. **Dado** un secreto guardado, **cuando** se vuelven a consultar los parámetros o se revisan los registros, **entonces** no se devuelve ni registra el valor del secreto; el secreto persistido en BD está cifrado.
-4. **Dado** un servicio de correo sin configurar o con error, **cuando** se solicita un enlace, **entonces** se informa al administrador mediante estado operativo seguro; la respuesta pública de recuperación no revela si existe la cuenta.
+4. **Dado** un servicio de correo sin configurar o con error, **cuando** se solicita un enlace, **entonces** Super admin puede consultar en parámetros generales un estado operativo por ambiente con el resultado y la fecha, sin destinatarios ni secretos; la respuesta pública de recuperación no revela si existe la cuenta.
+5. **Dada** una persona que no es Super admin, **cuando** intenta consultar el estado operativo, **entonces** la API rechaza la operación.
 
 ### Casos límite
 
@@ -63,7 +67,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 - **FR-005**: Super admin puede desactivar una cuenta; no se ofrece eliminación. Desactivar impide iniciar sesión y revoca sus sesiones y enlaces vigentes.
 - **FR-006**: Una solicitud de recuperación responde de forma neutral equivalente para cuentas existentes e inexistentes; solo se envía al correo registrado de una cuenta activa.
 - **FR-007**: Los enlaces iniciales y de recuperación son aleatorios, seguros, de un uso, con vencimiento configurable en horas por ambiente, por defecto 24; una nueva solicitud invalida el enlace anterior de la misma cuenta.
-- **FR-008**: Únicamente un enlace válido y vigente permite establecer una contraseña; su consumo y la actualización de la contraseña deben impedir usos concurrentes posteriores.
+- **FR-008**: El establecimiento inicial o restablecimiento mediante enlace requiere un enlace válido y vigente; su consumo y la actualización de la contraseña deben impedir usos concurrentes posteriores. El cambio con sesión activa se rige por FR-016.
 - **FR-009**: Por el momento no se aplica límite de solicitudes de acceso ni de recuperación.
 - **FR-010**: La contraseña tiene entre 15 y 128 caracteres, al menos una mayúscula, una minúscula y un dígito; se admiten espacios y caracteres especiales sin exigirlos. Se conserva mediante hash adaptativo con sal y parámetros actuales.
 - **FR-011**: Al cambiar o restablecer la contraseña se revocan todas las sesiones abiertas de esa cuenta.
@@ -71,6 +75,8 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 - **FR-013**: Los secretos usados por el Hub y almacenados en BD se cifran; no se integrará un gestor de secretos corporativo. Nunca se exponen en respuestas posteriores, mensajes, registros, código o configuración versionada.
 - **FR-014**: Registrar eventos de administración y seguridad sin contraseñas, enlaces, tokens ni credenciales. Usar HTTPS y protección CSRF cuando corresponda.
 - **FR-015**: La API usa autenticación y autorización propias del Hub, sin control institucional adicional.
+- **FR-016**: Una persona con sesión válida y cuenta activa puede cambiar únicamente su propia contraseña proporcionando la actual y una nueva que cumpla FR-010. Si la contraseña actual es incorrecta o la nueva es inválida, no se cambia la credencial ni se revocan sesiones; si tiene éxito, se aplica FR-011, incluida la sesión actual.
+- **FR-017**: Super admin puede consultar en parámetros generales el resultado y fecha del estado operativo de envío del ambiente, incluidos fallos y falta de configuración, sin exponer destinatarios, contraseñas, enlaces, tokens ni credenciales; la respuesta pública de recuperación permanece neutral.
 
 ### Entidades clave
 
@@ -78,6 +84,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 - **Enlace**: autorización temporal de un uso para una cuenta, con vencimiento y estado de consumo o invalidación.
 - **Parámetros de ambiente**: remitente, servicio, secreto cifrado y vigencia en horas.
 - **Evento de seguridad**: actor cuando corresponda, acción, fecha y resultado sin secretos.
+- **Estado operativo de correo**: resultado y fecha del estado de envío de un ambiente; consultable solo por Super admin, sin datos de destinatarios ni secretos.
 
 ## Chequeo de constitución
 
@@ -87,7 +94,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 |------|--------------------------|
 | Alcance y trazabilidad | AUTH-01 y criterios AC01–AC04; las decisiones posteriores del responsable sustituyen correo institucional y dependencia GOB-03. Buzones fuera del Hub. |
 | Datos y reglas | SEC-01–SEC-03; correo sin distinción de mayúsculas, un perfil y desactivación. El modelo anterior de roles y la eliminación de cuentas no prevalecen. |
-| Seguridad y privacidad | FR-001–FR-015; sesiones revocadas, enlace único, secretos cifrados y respuesta neutral. Sin límites de solicitudes por decisión expresa. |
+| Seguridad y privacidad | FR-001–FR-017; sesiones revocadas en el cambio autenticado y restablecimiento, enlace único, secretos cifrados y respuesta neutral. Sin límites de solicitudes por decisión expresa. |
 | Arquitectura y límites | Frontend Next.js consume API .NET; EF Core y SQL Server objetivo. API con autenticación propia; proveedor y modelo físico requieren validación. |
 | HubSpot, IA y efectos externos | Sin integración HubSpot ni IA; enviar enlaces al correo registrado es el efecto externo. El servicio y remitente se configuran por ambiente. |
 | Interfaz y accesibilidad | Formularios accesibles y responsivos según sistema visual; parámetros accesibles solo a Super admin, sin mostrar valores secretos guardados. |
@@ -106,6 +113,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 | P-12 | Desactivar usuarios, no eliminarlos. | Responsable del proyecto; Fundación Monge y TI para retención | Resuelto para cuentas. Pendientes plazos de retención de eventos y otros datos. |
 | P-15 | Pruebas y producción, secretos cifrados en BD, sin gestor corporativo. | Responsable del proyecto; TI para llaves y despliegue | Resuelto funcionalmente. Pendientes custodia, acceso, rotación y recuperación de llaves, topología y despliegue antes de secretos reales. |
 | AUTH-01-P04 | Política de contraseña definida: 15–128 caracteres, mayúscula, minúscula y dígito. | Responsable del proyecto | Definida por recomendación solicitada; los requisitos de composición discrepan de NIST SP 800-63B-4. |
+| AUTH-01-P05 | Se incluye el cambio de contraseña desde sesión activa, verificando la contraseña actual. | Responsable del proyecto | Resuelto en esta conversación; FR-016 exige revocar todas las sesiones tras el cambio exitoso. |
 
 ## Criterios de éxito
 
@@ -114,6 +122,8 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 - **SC-003**: Para cuentas existentes e inexistentes, las respuestas públicas de recuperación son equivalentes y los enlaces solo se envían al correo registrado.
 - **SC-004**: Todos los intentos de administración por perfiles no autorizados se deniegan; cuentas desactivadas no acceden y los cambios de contraseña cierran todas sus sesiones.
 - **SC-005**: En cada ambiente los parámetros son independientes y ningún secreto guardado aparece en respuestas ni registros.
+- **SC-006**: En todos los escenarios de cambio autenticado con contraseña actual incorrecta o nueva inválida, no se modifica la credencial ni se revocan sesiones; tras un cambio válido, ninguna sesión anterior permite acceso.
+- **SC-007**: Los errores o falta de configuración del correo quedan visibles en el estado del ambiente para Super admin, sin destinatarios ni secretos y sin revelar cuentas en las respuestas públicas.
 
 ## Supuestos
 

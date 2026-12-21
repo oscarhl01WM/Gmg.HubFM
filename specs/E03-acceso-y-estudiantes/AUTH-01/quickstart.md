@@ -26,5 +26,8 @@ Desde `frontend/`: `npm ci`, `npm run test`, `npm run lint` y `npm run build`.
 7. Probar contraseñas por debajo de 15 y por encima de 128 caracteres, ausencia de cada clase requerida y aceptación de espacios y símbolos. Un cambio o recuperación cierra todas las sesiones.
 8. Desactivar una cuenta y comprobar que no inicia ni mantiene acceso, sus enlaces dejan de funcionar y su registro permanece.
 9. Verificar que las credenciales almacenadas están cifradas, no se devuelven al consultar parámetros y no aparecen en registros.
+10. Con sesión activa, cambiar la contraseña propia usando la actual y una nueva válida; comprobar que todas las sesiones, incluida la actual, dejan de servir y se requiere iniciar sesión de nuevo. Repetir con contraseña actual incorrecta, nueva inválida, sesión ausente y cuenta desactivada: no cambia la credencial y en los dos casos de validación fallida no se revocan sesiones.
+11. Simular correo sin configuración y un error de envío. Confirmar que solo Super admin puede consultar el resultado y fecha del estado operativo del ambiente, sin destinatarios ni secretos, y que las respuestas públicas no revelan la existencia de cuentas.
+12. Revisar acceso, usuarios, recuperación, cambio de contraseña y parámetros en móvil, tableta y escritorio, incluyendo zoom representativo, navegación por teclado, foco visible, etiquetas, contraste y ausencia de desbordamiento horizontal de la página.
 
 No se selecciona herramienta de integración ni E2E; las pruebas unitarias aíslan dependencias y usan datos sintéticos.
