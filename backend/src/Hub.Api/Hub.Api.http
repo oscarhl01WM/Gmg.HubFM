@@ -1,0 +1,5 @@
+@HubApi = http://localhost:5200
+
+GET {{HubApi}}/api/v1/health
+Accept: application/json
+

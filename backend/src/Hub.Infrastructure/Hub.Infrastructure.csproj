@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hub.Application/Hub.Application.csproj" />
+    <ProjectReference Include="../Hub.Domain/Hub.Domain.csproj" />
+    <PackageReference Include="Gmg.Common.Core" />
+  </ItemGroup>
+</Project>
+

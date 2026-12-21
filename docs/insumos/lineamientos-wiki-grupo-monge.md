@@ -25,7 +25,7 @@ Este documento resume y organiza el contenido de la wiki; no es una transcripci�
 
 - **Obligación en la wiki:** cada servicio y frontend deben ser soluciones independientes y no compartir proyectos entre soluciones; la finalidad declarada es mantener la independencia de los microservicios.
 - **Convención ilustrada:** combinar el identificador de la compañía y el nombre técnico de la solución. Confirmar con TI la convención vigente y el nombre propio del Hub.
-- **Obligación en la wiki:** los proyectos de la solución deben referenciar la versión más reciente del paquete corporativo `Gmg.Common.Core` del repositorio NuGet de Grupo Monge. La wiki identifica el repositorio `https://gmgnuget.azurewebsites.net/nuget`. **Aplicación al Hub:** TI debe confirmar disponibilidad, soporte, versión compatible con .NET 10 y cualquier excepción; no se presupone compatibilidad.
+- **Obligación en la wiki:** los proyectos de la solución deben referenciar la versión más reciente del paquete corporativo `Gmg.Common.Core` del repositorio NuGet de Grupo Monge. La wiki identifica el repositorio `https://gmgnuget.azurewebsites.net/nuget`. **Aplicación al Hub:** el responsable confirmó el uso de `Gmg.Common.Core` 1.1.6 y su compatibilidad con .NET 10. La versión queda centralizada en `Directory.Packages.props`; no se guardan credenciales del feed en el repositorio.
 - **Estructura prescrita por la guía para el ejemplo:**
 
 | Proyecto de ejemplo | Responsabilidad y relaciones descritas |
@@ -58,7 +58,7 @@ La página enumera `Gmg.Common.Core` 1.1.6, `Gmg.ControlHub.Core.VentaColaborado
 **Fuente:** [Configurando el servicio](https://gmgts.visualstudio.com/GMG-Portafolio%20%28Safe%29/_wiki/wikis/GMG-Portafolio%20%28Safe%29.wiki/22/Configurando-el-servicio).
 
 - **Obligación en la wiki:** todo servicio o aplicación web desarrollado por o para Grupo Monge debe incluir configuración de Application Insights para registrar telemetría. La guía ilustra el paquete `Microsoft.ApplicationInsights.AspNetCore`.
-- **Aplicación al Hub:** acordar con TI recursos, acceso, retención, costos, instrumentación compatible con .NET 10 y tratamiento de datos. La exigencia de telemetría debe conciliarse con la minimización de datos y no incluir contraseñas, tokens, credenciales ni datos personales innecesarios.
+- **Aplicación al Hub:** Application Insights se configurará en una etapa posterior. Al incorporarlo, acordar con TI recursos, acceso, retención, costos, instrumentación compatible con .NET 10 y tratamiento de datos. La exigencia de telemetría debe conciliarse con la minimización de datos y no incluir contraseñas, tokens, credenciales ni datos personales innecesarios.
 
 ## 5. API: rutas, versión, documentación y autorización
 
@@ -77,7 +77,7 @@ La página enumera `Gmg.Common.Core` 1.1.6, `Gmg.ControlHub.Core.VentaColaborado
 
 - **Procedimiento ilustrado:** registrar una aplicación en el directorio de Azure, asignarle nombre y obtener identificadores de aplicación/cliente y tenant. La página menciona la interfaz histórica «App Registration (Preview)»; los nombres y pantallas actuales pueden diferir.
 - **Ejemplo de configuración:** la sección `AzureAd` identifica dominio, `TenantId` y `ClientId` para la autenticación de la API.
-- **Aplicación al Hub:** se mantiene la decisión del responsable de utilizar usuario y contraseña propios del Hub con recuperación por correo. TI debe definir cómo se satisface el requisito institucional de seguridad de la API y cómo interactúan las identidades, tokens y permisos; no asumir que el login local sustituye el control de servicios de la wiki.
+- **Aplicación al Hub:** está confirmado utilizar usuario y contraseña propios del Hub con recuperación por correo. TI aún debe confirmar los controles institucionales aplicables al acceso de la API y cómo interactúan con las sesiones/tokens y permisos del Hub; el login local no reemplaza automáticamente controles de servicio que apliquen.
 
 ## 7. Consumo de servicios desde clientes
 
@@ -94,7 +94,7 @@ La página enumera `Gmg.Common.Core` 1.1.6, `Gmg.ControlHub.Core.VentaColaborado
 
 - **Orientación de la wiki:** Docker se presenta como herramienta para crear, desplegar y ejecutar aplicaciones en contenedores. Una imagen empaqueta la aplicación y sus dependencias; la guía describe generar una imagen y publicarla en un repositorio de imágenes para desplegarla.
 - **Recomendación en el tutorial:** al crear el servicio en Visual Studio, habilitar la compatibilidad con Docker si se desea ejecutarlo posteriormente en Linux como aplicación contenerizada. El tutorial comienza la plantilla sin autenticación y la configura en pasos posteriores; esto no significa que el servicio final deba permanecer abierto.
-- **Aplicación al Hub:** el diagrama propone Windows Server y una segmentación aún no aprobada. Confirmar con TI si se utilizarán contenedores, sistema operativo, registro de imágenes, pipeline y despliegue. Las descripciones de 2019 sobre hipervisores, imágenes y tamaños son explicaciones históricas, no especificaciones de infraestructura del proyecto.
+- **Aplicación al Hub:** Docker y despliegue se incorporarán en una etapa posterior. El diagrama propone Windows Server y una segmentación aún no aprobada; confirmar con TI contenedores, sistema operativo, registro de imágenes, pipeline y destino antes de configurarlos. Las descripciones de 2019 sobre hipervisores, imágenes y tamaños son explicaciones históricas, no especificaciones de infraestructura del proyecto.
 
 ## 9. BI y Linked Server
 
@@ -108,7 +108,7 @@ Las páginas incluyen imágenes y ejemplos; se resumieron las explicaciones y lo
 
 ### Decisiones a confirmar con TI
 
-1. Vigencia de estas normas y compatibilidad de la biblioteca corporativa con .NET 10, incluyendo estructura de soluciones y excepciones aplicables.
+1. Vigencia de estas normas, estructura de soluciones y excepciones aplicables. Revisar con TI los avisos de vulnerabilidad transitivos detectados al restaurar `Gmg.Common.Core` 1.1.6 y acordar actualización o mitigación antes de producción.
 2. Seguridad de la API con Azure AD/Entra y su relación con la autenticación propia del Hub y la recuperación de contraseña solicitadas.
 3. Configuración y protección de Application Insights, retención y datos admitidos.
 4. Herramientas actuales de versionado/OpenAPI, política de acceso a Swagger y mecanismo de consumo entre servicios.
