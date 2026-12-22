@@ -8,8 +8,9 @@ namespace Hub.Repositories.Identity;
 
 public sealed class UserAccountRepository(HubDbContext db) : IUserAccountRepository
 {
+    // Evita reutilizar el estado leído al validar la sesión antes de iniciar la transacción.
     public Task<UserAccount?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Accounts.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        db.Accounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
     public Task<UserAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
         db.Accounts.SingleOrDefaultAsync(x => x.Status != UserAccountStatus.Deactivated && x.Email == email, cancellationToken);

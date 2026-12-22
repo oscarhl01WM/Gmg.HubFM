@@ -27,7 +27,7 @@ var password = input.ToString();
 input.Clear();
 if (PasswordPolicy.Validate(password).Count != 0)
 {
-    Console.Error.WriteLine("Contraseña inválida: requiere 15 a 128 caracteres, mayúscula, minúscula y número.");
+    Console.Error.WriteLine("Contraseña inválida: requiere 8 a 128 caracteres, mayúscula, minúscula y número.");
     return 1;
 }
 var account = new UserAccount { Id = Guid.NewGuid(), Email = "bootstrap@example.test", Role = UserRole.SuperAdmin, Status = UserAccountStatus.Active, CreatedAtUtc = DateTimeOffset.UtcNow };
