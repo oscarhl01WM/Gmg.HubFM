@@ -64,7 +64,7 @@ La dirección de dependencias del backend es `Api → Business/Repositories`, `R
 
 ## Configuración y límites
 
-El modo de acceso propio por correo institucional y contraseña está confirmado. El cascarón no implementa cuentas ni endpoints de negocio; estos se incorporan como features, junto con autorización efectiva antes de exponer operaciones protegidas. No incluir secretos en archivos versionados. `frontend/.env.example` contiene solo configuración local no secreta.
+El modo de acceso propio por correo válido y contraseña está confirmado, sin restricción de dominio ni control institucional adicional de API. El cascarón no implementa cuentas ni endpoints de negocio; estos se incorporan como features, junto con autorización efectiva antes de exponer operaciones protegidas. No incluir secretos en archivos versionados. `frontend/.env.example` contiene solo configuración local no secreta.
 
 Entity Framework Core está definido como tecnología de acceso a datos y TI aprobó su proveedor para SQL Server. El modelo definitivo, la conexión y las migraciones siguen pendientes de aprobación; por eso el cascarón no configura persistencia ni contiene un `DbContext`. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. No se incluyen integraciones reales a HubSpot ni servicios de IA en la base.
 

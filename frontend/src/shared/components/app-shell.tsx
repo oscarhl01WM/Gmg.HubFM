@@ -1,6 +1,5 @@
 import Image from "next/image";
-import { AppNavigation } from "@/shared/components/app-navigation";
-import { getCurrentUser } from "@/shared/utils/current-user";
+import { SessionNavigation } from "./session-navigation";
 
 type AppShellProps = Readonly<{
   children: React.ReactNode;
@@ -15,14 +14,17 @@ export function AppShell({ children }: AppShellProps) {
 
       <header className="topbar">
         <div className="brand-lockup">
-          <Image
-            className="brand-logo"
-            src="/brand/logo-fundacion-monge.png"
-            alt="Fundación Monge"
-            width={1366}
-            height={768}
-            priority
-          />
+          <span className="brand-logo-frame">
+            <Image
+              className="brand-logo"
+              src="/brand/logo-fundacion-monge.png"
+              alt="Fundación Monge"
+              width={1366}
+              height={768}
+              priority
+              unoptimized
+            />
+          </span>
           <span className="brand-divider" aria-hidden="true" />
           <span className="product-name">Hub</span>
         </div>
@@ -30,7 +32,9 @@ export function AppShell({ children }: AppShellProps) {
 
       <div className="app-frame">
         <aside className="sidebar">
-          <AppNavigation isAdmin={getCurrentUser()?.role === "admin"} />
+          <nav aria-label="Navegación principal">
+            <SessionNavigation />
+          </nav>
         </aside>
 
         <main className="main-content" id="main-content">
