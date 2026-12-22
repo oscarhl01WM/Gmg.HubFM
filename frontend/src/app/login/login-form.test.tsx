@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { LoginForm } from "./login-form";
-import { apiRequest } from "@/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: jest.fn() }) }));
-jest.mock("@/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
 

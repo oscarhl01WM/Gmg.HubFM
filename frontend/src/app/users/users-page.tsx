@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest } from "@/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client";
 
 type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean };
 

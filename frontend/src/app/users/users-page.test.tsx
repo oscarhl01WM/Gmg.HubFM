@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { UsersPage } from "./users-page";
-import { apiRequest } from "@/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client";
 
-jest.mock("@/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
 beforeEach(() => jest.clearAllMocks());
 
 it("does not display administration forms when the API rejects access", async () => {

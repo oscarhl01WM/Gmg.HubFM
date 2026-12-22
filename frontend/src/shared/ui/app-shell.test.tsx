@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AppShell } from "@/shared/ui/app-shell";
-import { apiRequest } from "@/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client";
 
 let mockPathname = "/";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ usePathname: () => mockPathname, useRouter: () => ({ push: mockPush, refresh: jest.fn() }) }));
-jest.mock("@/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
 
 beforeEach(() => {
   mockPathname = "/";

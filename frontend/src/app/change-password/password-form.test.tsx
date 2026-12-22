@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { apiRequest } from "@/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client";
 import { ChangePasswordForm } from "./password-form";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
-jest.mock("@/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
 
 it("does not enable password submission before hydration", () => {
   const html = renderToStaticMarkup(<ChangePasswordForm />);
