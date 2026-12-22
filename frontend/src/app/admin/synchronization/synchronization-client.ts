@@ -72,5 +72,9 @@ export function createSynchronizationClient(
       if (result.executionId !== executionId) return invalidResponse();
       return result;
     },
+    async latest() {
+      const result = await request(`${path}/latest`, "GET");
+      return result === null ? null : parseResponse(result);
+    },
   };
 }

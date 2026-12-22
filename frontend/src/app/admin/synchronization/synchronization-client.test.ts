@@ -32,6 +32,17 @@ describe("synchronization client", () => {
     expect(result.counts?.unchanged).toBe(2);
   });
 
+  it("loads the latest execution when returning to the page", async () => {
+    const request = jest.fn().mockResolvedValue({ executionId: "run", status: "running" });
+    expect(await createSynchronizationClient(request).latest!()).toEqual({ executionId: "run", status: "running" });
+    expect(request).toHaveBeenCalledWith("/api/v1/student-synchronizations/latest", "GET");
+  });
+
+  it("handles an empty execution history", async () => {
+    const client = createSynchronizationClient(jest.fn().mockResolvedValue(null));
+    expect(await client.latest!()).toBeNull();
+  });
+
   it.each([
     null,
     { executionId: "run", status: "unexpected" },

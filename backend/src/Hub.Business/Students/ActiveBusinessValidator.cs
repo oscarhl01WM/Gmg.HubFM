@@ -41,7 +41,7 @@ public static class ActiveBusinessValidator
             {
                 result[candidate.DealId] = !IsKnownState(candidate.State)
                     ? BusinessValidation.InvalidState
-                    : hasUnknownState ? BusinessValidation.IncompleteRead
+                    : candidate.State == "Activo" && hasUnknownState ? BusinessValidation.IncompleteRead
                     : candidate.State == "Activo" && activeCount > 1 ? BusinessValidation.ConflictingActiveDeal
                     : BusinessValidation.Valid;
             }

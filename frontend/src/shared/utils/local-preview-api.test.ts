@@ -23,19 +23,24 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-it("requests the local preview without credentials", async () => {
+it("requests the local preview with the authenticated session", async () => {
   const fetchMock = jest
     .spyOn(global, "fetch")
     .mockResolvedValue({ ok: true, json: async () => report } as Response);
   expect(await runLocalPreview()).toEqual(report);
   expect(fetchMock).toHaveBeenCalledWith(
-    new URL("http://localhost:5200/api/v1/development/hubspot-preview"),
+    new URL("https://localhost:7200/api/v1/development/hubspot-preview"),
     expect.objectContaining({
       method: "POST",
-      credentials: "omit",
+      credentials: "include",
       headers: { "X-Hub-Local-Preview": "1" },
     }),
   );
+});
+
+it("reports an unauthorized session", async () => {
+  jest.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 403 } as Response);
+  await expect(runLocalPreview()).rejects.toThrow("Super admin autorizada");
 });
 
 it("shows a safe message when a preview is already running", async () => {

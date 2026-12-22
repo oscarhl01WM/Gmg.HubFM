@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { AppShell } from "@/shared/components/app-shell";
 import { AppNavigation } from "@/shared/components/app-navigation";
 
-jest.mock("next/navigation", () => ({ usePathname: () => "/shared" }));
+jest.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
+jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn().mockResolvedValue({ ok: false }) }));
 
 describe("AppShell", () => {
   it("renders the brand, navigation, and page content", () => {

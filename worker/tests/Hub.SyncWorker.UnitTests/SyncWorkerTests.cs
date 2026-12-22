@@ -37,6 +37,20 @@ public sealed class SyncWorkerTests
     }
 
     [Fact]
+    public async Task ActiveConflicts_BothCountAsFailed_WhileOtherDealsAreProcessed()
+    {
+        var dependencies = new Dependencies
+        {
+            ReadResult = new([new("active-a", "Activo", ["contact"]),
+                new("active-b", "Activo", ["contact"]), new("historic", "Egresado", ["contact"])], true),
+            Results = { ["historic"] = SyncOutcome.Created }
+        };
+        var result = await new SyncRunner(dependencies, new HubSpotEligibilityFilter(), dependencies).RunAsync("run", default);
+        Assert.Equal(new SyncSummary(SyncResultStatus.Partial, 1, 0, 0, 2), result);
+        Assert.Equal(["historic"], dependencies.Sent);
+    }
+
+    [Fact]
     public async Task AllUnchanged_IsComplete()
     {
         var dependencies = new Dependencies { ReadResult = new([Deal("a")], true),

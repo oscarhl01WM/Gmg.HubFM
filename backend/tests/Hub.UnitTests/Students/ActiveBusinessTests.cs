@@ -56,11 +56,12 @@ public sealed class ActiveBusinessTests
     {
         var result = ActiveBusinessValidator.Validate(
             [new("deal-a", "contact-a", "Activo"), new("deal-b", "contact-a", null),
-                new("deal-c", "contact-b", "Activo")], true);
+                new("deal-c", "contact-b", "Activo"), new("historic", "contact-a", "Egresado")], true);
 
         Assert.Equal(BusinessValidation.IncompleteRead, result["deal-a"]);
         Assert.Equal(BusinessValidation.InvalidState, result["deal-b"]);
         Assert.Equal(BusinessValidation.Valid, result["deal-c"]);
+        Assert.Equal(BusinessValidation.Valid, result["historic"]);
     }
 
     [Fact]

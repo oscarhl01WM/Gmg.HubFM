@@ -1,0 +1,43 @@
+using System.Security.Claims;
+using Hub.Business.Students;
+using Hub.Models.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hub.Api.Controllers;
+
+[ApiController]
+[Authorize(Roles = nameof(UserRole.SuperAdmin) + "," + nameof(UserRole.Coordination))]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[Route("api/v1/students")]
+public sealed class StudentsController(StudentDirectoryService students) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> List([FromQuery] string state = "Activo", [FromQuery] int page = 1,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryRole(out var role)) return Forbid();
+        try { return Ok(await students.ListAsync(role, state, page, cancellationToken)); }
+        catch (ArgumentException) { return BadRequest(new { message = "Revisa el estado y la página solicitados." }); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception) { return Problem(statusCode: 503, title: "No fue posible consultar los estudiantes."); }
+    }
+
+    [HttpGet("{id:guid}/profile")]
+    public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryRole(out var role)) return Forbid();
+        try
+        {
+            var student = await students.GetAsync(role, id, cancellationToken);
+            return student is null ? NotFound() : Ok(student);
+        }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception) { return Problem(statusCode: 503, title: "No fue posible consultar el estudiante."); }
+    }
+
+    private bool TryRole(out UserRole role) => Enum.TryParse(User.FindFirstValue(ClaimTypes.Role), out role)
+        && Enum.IsDefined(role);
+}

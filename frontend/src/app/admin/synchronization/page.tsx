@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/shared/components/app-shell";
-import { LocalPreviewPanel } from "./local-preview-panel";
+import { LocalPreviewAccess } from "./local-preview-access";
+import { ManualSyncAccess } from "./manual-sync-access";
 
 export default function SynchronizationPage() {
   if (process.env.NODE_ENV !== "development") notFound();
@@ -11,7 +12,8 @@ export default function SynchronizationPage() {
         <p className="eyebrow">Administración</p>
         <h1>Sincronización de datos</h1>
       </div>
-      <LocalPreviewPanel />
+      <ManualSyncAccess />
+      <div style={{ marginTop: "1.5rem" }}><LocalPreviewAccess /></div>
     </AppShell>
   );
 }

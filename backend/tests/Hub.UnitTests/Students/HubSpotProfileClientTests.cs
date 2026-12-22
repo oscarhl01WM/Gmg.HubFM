@@ -14,7 +14,7 @@ public sealed class HubSpotProfileClientTests
         {
             "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"cedula\":\"identidad-sintetica\",\"other\":\"ignored\"}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":\"Área\",\"coordinador_a_cargo\":\"owner-a\"}}"),
-            "/crm/v3/owners/owner-a" => Json("{\"id\":\"owner-a\",\"userId\":\"different\",\"email\":\"coord@example.test\",\"archived\":false}"),
+            "/crm/v3/owners/owner-a" => Json("{\"id\":\"owner-a\",\"userId\":\"different\",\"email\":\"coord@example.test\",\"firstName\":\"Persona\",\"lastName\":\"Coordinadora\",\"archived\":false}"),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         });
         var client = CreateClient(handler);
@@ -25,10 +25,84 @@ public sealed class HubSpotProfileClientTests
         Assert.Equal("identidad-sintetica", profile.Identification);
         Assert.Equal("Área", profile.Specialty);
         Assert.Equal("coord@example.test", profile.CoordinatorEmail);
+        Assert.Equal("Persona Coordinadora", profile.CoordinatorName);
         Assert.True(profile.CoordinatorActive);
         Assert.All(handler.Methods, method => Assert.Equal(HttpMethod.Get, method));
         Assert.Contains(handler.Paths, path => path.Contains("properties=firstname%2Ccedula", StringComparison.OrdinalIgnoreCase)
             || path.Contains("properties=firstname,cedula", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("default", "Activo", "Activo")]
+    [InlineData("otro", "Activo", null)]
+    [InlineData("default", null, null)]
+    public async Task ReadsStateOnlyForTheConfiguredPipeline(string pipeline, string? state, string? expected)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new { id = "deal-a", properties = new { pipeline, estado = state } });
+        var handler = new FakeHandler(_ => Json(json));
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") }, pipelineId: "default");
+        Assert.Equal(expected, await client.ReadStateAsync("deal-a", default));
+    }
+
+    [Fact]
+    public async Task ArchivedOrMissingDealDoesNotTriggerArchivedLookup()
+    {
+        var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") }, pipelineId: "default");
+        Assert.Null(await client.ReadStateAsync("deal-a", default));
+        Assert.Single(handler.Paths);
+        Assert.DoesNotContain("archived", handler.Paths[0]);
+    }
+
+    [Fact]
+    public async Task DealMarkedArchivedIsNotShownEvenIfReturned()
+    {
+        var handler = new FakeHandler(_ => Json("{\"id\":\"deal-a\",\"archived\":true,\"properties\":{\"pipeline\":\"default\",\"estado\":\"Activo\"}}"));
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") }, pipelineId: "default");
+        Assert.Null(await client.ReadStateAsync("deal-a", default));
+    }
+
+    [Fact]
+    public async Task ReadsStatesInBatchesAndExcludesOtherPipelines()
+    {
+        var count = 0;
+        var handler = new FakeHandler(request =>
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            var first = count++ * 100;
+            var size = first == 0 ? 100 : 1;
+            var results = Enumerable.Range(first, size).Select(i => new
+            {
+                id = $"deal-{i}", properties = new { estado = "Activo", pipeline = i == 100 ? "otro" : "default" }
+            });
+            return Json(System.Text.Json.JsonSerializer.Serialize(new { status = "COMPLETE", results }));
+        });
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") }, pipelineId: "default");
+        var states = await client.ReadStatesAsync(Enumerable.Range(0, 101).Select(i => $"deal-{i}").ToArray(), default);
+        Assert.Equal(101, states.Count);
+        Assert.Equal("Activo", states["deal-0"]);
+        Assert.Null(states["deal-100"]);
+        Assert.Equal(2, handler.Methods.Count);
+    }
+
+    [Fact]
+    public async Task PartialBatchChecksMissingDealWithoutReadingArchivedRecords()
+    {
+        var handler = new FakeHandler(request => request.Method == HttpMethod.Post
+            ? Json("{\"status\":\"COMPLETE\",\"results\":[]}") : new HttpResponseMessage(HttpStatusCode.NotFound));
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") }, pipelineId: "default");
+        var states = await client.ReadStatesAsync(["deal-a"], default);
+        Assert.Null(states["deal-a"]);
+        Assert.Equal(new[] { HttpMethod.Post, HttpMethod.Get }, handler.Methods);
+        Assert.DoesNotContain(handler.Paths, path => path.Contains("archived=true", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task IncompleteBatchDoesNotReturnPartialStates()
+    {
+        var handler = new FakeHandler(_ => Json("{\"status\":\"PENDING\",\"results\":[]}"));
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") }, pipelineId: "default");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.ReadStatesAsync(["deal-a"], default));
     }
 
     [Fact]

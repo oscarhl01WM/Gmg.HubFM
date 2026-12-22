@@ -5,6 +5,12 @@ import {
 } from "./synchronization-panel";
 
 describe("SynchronizationPanel", () => {
+  it("recovers the latest execution after returning to the page", async () => {
+    const client = { start: jest.fn(), get: jest.fn(), latest: jest.fn().mockResolvedValue({ executionId: "previous", status: "running" }) };
+    render(<SynchronizationPanel canManage client={client} />);
+    expect(await screen.findByText("En curso")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sincronizar datos" })).toBeDisabled();
+  });
   it("does not show the action without the administrative role", () => {
     const client = { start: jest.fn(), get: jest.fn() };
     render(<SynchronizationPanel canManage={false} client={client} />);

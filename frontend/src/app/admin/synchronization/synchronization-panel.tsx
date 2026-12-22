@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./synchronization-panel.module.css";
 
 type Status = "pending" | "running" | "completed" | "partial" | "failed";
@@ -19,7 +19,10 @@ export type SynchronizationExecution = {
 export type SynchronizationClient = {
   start(): Promise<SynchronizationExecution>;
   get(executionId: string): Promise<SynchronizationExecution>;
+  latest?(): Promise<SynchronizationExecution | null>;
 };
+
+export class SynchronizationError extends Error {}
 
 type Props = { canManage: boolean; client: SynchronizationClient };
 
@@ -41,6 +44,15 @@ export function SynchronizationPanel({ canManage, client }: Props) {
   );
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const startedLocally = useRef(false);
+
+  useEffect(() => {
+    let mounted = true;
+    if (canManage && client.latest) {
+      void client.latest().then(result => { if (mounted && !startedLocally.current && result) setExecution(result); }).catch(() => {});
+    }
+    return () => { mounted = false; };
+  }, [canManage, client]);
 
   if (!canManage) return null;
 
@@ -50,13 +62,14 @@ export function SynchronizationPanel({ canManage, client }: Props) {
 
   async function start() {
     if (inFlight.current || active) return;
+    startedLocally.current = true;
     inFlight.current = true;
     setBusyAction("start");
     setError(null);
     try {
       setExecution(await client.start());
-    } catch {
-      setError("No se pudo iniciar la sincronización. Inténtalo de nuevo.");
+    } catch (cause) {
+      setError(cause instanceof SynchronizationError ? cause.message : "No se pudo iniciar la sincronización. Inténtalo de nuevo.");
     } finally {
       inFlight.current = false;
       setBusyAction(null);
@@ -81,7 +94,7 @@ export function SynchronizationPanel({ canManage, client }: Props) {
   return (
     <section className={styles.panel} aria-labelledby="synchronization-title">
       <h2 id="synchronization-title">Sincronización de datos</h2>
-      <p>Inicia la sincronización de estudiantes, actividades y consulta su resultado.</p>
+      <p>Sincroniza los negocios y contactos de estudiantes de HubSpot y consulta el resultado.</p>
       <div className={styles.actions}>
         <button
           type="button"

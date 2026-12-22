@@ -19,7 +19,7 @@ export type LocalPreviewReport = {
 export class LocalPreviewError extends Error {}
 
 export async function runLocalPreview(): Promise<LocalPreviewReport> {
-  const base = process.env.NEXT_PUBLIC_HUB_API_URL || "http://localhost:5200";
+  const base = process.env.NEXT_PUBLIC_HUB_API_URL || "https://localhost:7200";
   let url: URL;
   try {
     url = new URL(base);
@@ -41,7 +41,7 @@ export async function runLocalPreview(): Promise<LocalPreviewReport> {
       {
         method: "POST",
         headers: { "X-Hub-Local-Preview": "1" },
-        credentials: "omit",
+        credentials: "include",
         cache: "no-store",
       },
     );
@@ -52,6 +52,8 @@ export async function runLocalPreview(): Promise<LocalPreviewReport> {
     throw new LocalPreviewError(
       "Ya hay una lectura en curso. Inténtalo de nuevo en unos momentos.",
     );
+  if (response.status === 401 || response.status === 403)
+    throw new LocalPreviewError("Inicia sesión con una cuenta Super admin autorizada.");
   if (!response.ok)
     throw new LocalPreviewError(
       "La lectura local no está disponible. Verifica que la API y el worker estén configurados.",

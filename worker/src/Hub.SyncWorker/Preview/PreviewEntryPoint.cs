@@ -6,9 +6,9 @@ namespace Hub.SyncWorker.Preview;
 public static class PreviewEntryPoint
 {
     public static async Task<int> RunAsync(string[] args, Func<string?> loadPipeline, Func<string?> loadSecret,
-        Func<string, string, bool, Task<int>> runPreview, TextWriter error)
+        Func<string, string, bool, Task<int>> runPreview, TextWriter error, Func<string, string, Task<int>>? runSync = null)
     {
-        if (args.Length != 1 || args[0] is not ("--preview" or "--preview-json"))
+        if (args.Length != 1 || (args[0] is not ("--preview" or "--preview-json") && !(args[0] == "--sync-json" && runSync is not null)))
         {
             await error.WriteLineAsync("Uso local: dotnet run --project src/Hub.SyncWorker -- --preview");
             return 2;
@@ -30,7 +30,8 @@ public static class PreviewEntryPoint
                 return 2;
             }
 
-            return await runPreview(serviceKey, pipelineId!, args[0] == "--preview-json");
+            return args[0] == "--sync-json" ? await runSync!(serviceKey, pipelineId!) :
+                await runPreview(serviceKey, pipelineId!, args[0] == "--preview-json");
         }
         catch (Exception)
         {

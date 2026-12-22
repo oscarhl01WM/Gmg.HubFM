@@ -1,13 +1,75 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Hub.Business.Students;
 
 namespace Hub.Api.Students;
 
 /// <summary>Adaptador de lectura; la composición y las credenciales requieren aprobación y configuración por host.</summary>
-public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, CancellationToken, Task>? delay = null) : IStudentProfileReader
+public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, CancellationToken, Task>? delay = null,
+    string? pipelineId = null) : IStudentProfileReader, IStudentStateReader
 {
     private readonly Func<TimeSpan, CancellationToken, Task> delay = delay ?? Task.Delay;
+
+    public async Task<IReadOnlyDictionary<string, string?>> ReadStatesAsync(IReadOnlyList<string> hubspotDealIds,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(pipelineId)) throw Unavailable();
+        var result = new Dictionary<string, string?>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var chunk in hubspotDealIds.Distinct(StringComparer.Ordinal).Chunk(100))
+            {
+                foreach (var id in chunk) _ = EscapeId(id);
+                using var response = await SendWithRetryAsync(() => new HttpRequestMessage(HttpMethod.Post, "/crm/v3/objects/deals/batch/read")
+                {
+                    Content = JsonContent.Create(new { properties = new[] { "estado", "pipeline" }, inputs = chunk.Select(id => new { id }) })
+                }, cancellationToken);
+                if (!response.IsSuccessStatusCode) throw Unavailable();
+                using var document = await ParseAsync(response, cancellationToken);
+                var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("results", out var items) || items.ValueKind != JsonValueKind.Array)
+                    throw Unavailable();
+                if (root.TryGetProperty("status", out var status) && (status.ValueKind != JsonValueKind.String || status.GetString() != "COMPLETE"))
+                    throw Unavailable();
+                var requested = chunk.ToHashSet(StringComparer.Ordinal);
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (!item.TryGetProperty("id", out var idValue) || idValue.ValueKind != JsonValueKind.String ||
+                        idValue.GetString() is not { } id || !requested.Contains(id) || result.ContainsKey(id)) throw Unavailable();
+                    var properties = RequiredProperties(item);
+                    result.Add(id, !IsArchived(item) && string.Equals(ReadProperty(properties, "pipeline"), pipelineId, StringComparison.Ordinal)
+                        ? ReadProperty(properties, "estado") : null);
+                }
+                // Una respuesta parcial puede representar archivados o errores: verificar cada faltante por separado.
+                foreach (var id in chunk.Where(id => !result.ContainsKey(id)))
+                    result.Add(id, await ReadStateAsync(id, cancellationToken));
+            }
+            return result;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { throw Unavailable(); }
+        catch (Exception error) when (error is HttpRequestException or IOException) { throw Unavailable(); }
+    }
+
+    public async Task<string?> ReadStateAsync(string hubspotDealId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(pipelineId)) throw Unavailable();
+        try
+        {
+            using var response = await GetWithRetryAsync($"/crm/v3/objects/deals/{EscapeId(hubspotDealId)}?properties=estado,pipeline", cancellationToken);
+            // Los negocios archivados o eliminados no aparecen en la lista.
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
+            if (!response.IsSuccessStatusCode) throw Unavailable();
+            using var document = await ParseAsync(response, cancellationToken);
+            VerifyId(document.RootElement, hubspotDealId);
+            if (IsArchived(document.RootElement)) return null;
+            var properties = RequiredProperties(document.RootElement);
+            if (!string.Equals(ReadProperty(properties, "pipeline"), pipelineId, StringComparison.Ordinal)) return null;
+            return ReadProperty(properties, "estado");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { throw Unavailable(); }
+        catch (Exception error) when (error is HttpRequestException or IOException) { throw Unavailable(); }
+    }
 
     public async Task<StudentProfile> ReadAsync(string hubspotDealId, string hubspotContactId,
         CancellationToken cancellationToken)
@@ -60,7 +122,10 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
                  (userId.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(userId.GetString())))) active = true;
         }
 
-        return new(firstName, identification, specialty, email, active);
+        var first = ReadOptionalString(root, "firstName");
+        var last = ReadOptionalString(root, "lastName");
+        var name = string.Join(" ", new[] { first?.Trim(), last?.Trim() }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        return new(firstName, identification, specialty, email, active, string.IsNullOrEmpty(name) ? null : name);
     }
 
     private async Task<JsonDocument> GetObjectAsync(string path, CancellationToken cancellationToken)
@@ -77,12 +142,16 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
         return await ParseAsync(response, cancellationToken);
     }
 
-    private async Task<HttpResponseMessage> GetWithRetryAsync(string path, CancellationToken cancellationToken)
+    private Task<HttpResponseMessage> GetWithRetryAsync(string path, CancellationToken cancellationToken) =>
+        SendWithRetryAsync(() => new HttpRequestMessage(HttpMethod.Get, path), cancellationToken);
+
+    private async Task<HttpResponseMessage> SendWithRetryAsync(Func<HttpRequestMessage> createRequest, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var response = await client.GetAsync(path, cancellationToken);
+            using var request = createRequest();
+            var response = await client.SendAsync(request, cancellationToken);
             var transient = response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500;
             if (!transient || attempt >= 3) return response;
 
@@ -113,6 +182,17 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("properties", out var properties) ||
             properties.ValueKind != JsonValueKind.Object) throw Unavailable();
         return properties;
+    }
+
+    private static bool IsArchived(JsonElement root)
+    {
+        if (!root.TryGetProperty("archived", out var archived)) return false;
+        return archived.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw Unavailable()
+        };
     }
 
     private static void VerifyId(JsonElement root, string expected)

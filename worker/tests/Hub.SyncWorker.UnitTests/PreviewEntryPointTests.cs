@@ -95,4 +95,17 @@ public sealed class PreviewEntryPointTests
         Assert.Equal(0, exitCode);
         Assert.True(requested);
     }
+
+    [Fact]
+    public async Task SyncMode_InvokesOnlyTheSyncCallback()
+    {
+        var previewCalled = false;
+        var syncCalled = false;
+        var exitCode = await PreviewEntryPoint.RunAsync(["--sync-json"], () => "pipeline", () => "test-token",
+            (_, _, _) => { previewCalled = true; return Task.FromResult(0); }, new StringWriter(),
+            (key, pipeline) => { syncCalled = key == "test-token" && pipeline == "pipeline"; return Task.FromResult(0); });
+        Assert.Equal(0, exitCode);
+        Assert.True(syncCalled);
+        Assert.False(previewCalled);
+    }
 }

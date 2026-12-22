@@ -2,7 +2,7 @@ using System.Net;
 
 namespace Hub.Api.Development;
 
-/// <summary>Delimita el usuario simulado a solicitudes locales del frontend de desarrollo.</summary>
+/// <summary>Restringe la lectura de desarrollo a solicitudes locales del frontend permitido.</summary>
 public static class LocalPreviewAccess
 {
     public static bool IsAllowed(bool isDevelopment, IPAddress? remote, string host, string origin,
