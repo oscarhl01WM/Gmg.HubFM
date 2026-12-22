@@ -1,0 +1,203 @@
+using System.Net;
+using System.Text;
+using Hub.Api.Students;
+using Xunit;
+
+namespace Hub.UnitTests.Students;
+
+public sealed class HubSpotProfileClientTests
+{
+    [Fact]
+    public async Task ReadsMappedFieldsAndOwnerIdWithoutExposingOtherFields()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"cedula\":\"identidad-sintetica\",\"other\":\"ignored\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":\"Área\",\"coordinador_a_cargo\":\"owner-a\"}}"),
+            "/crm/v3/owners/owner-a" => Json("{\"id\":\"owner-a\",\"userId\":\"different\",\"email\":\"coord@example.test\",\"archived\":false}"),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+        });
+        var client = CreateClient(handler);
+
+        var profile = await client.ReadAsync("deal-a", "contact-a", default);
+
+        Assert.Equal("Nombre", profile.FirstName);
+        Assert.Equal("identidad-sintetica", profile.Identification);
+        Assert.Equal("Área", profile.Specialty);
+        Assert.Equal("coord@example.test", profile.CoordinatorEmail);
+        Assert.True(profile.CoordinatorActive);
+        Assert.All(handler.Methods, method => Assert.Equal(HttpMethod.Get, method));
+        Assert.Contains(handler.Paths, path => path.Contains("properties=firstname%2Ccedula", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("properties=firstname,cedula", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task MissingOwner_DoesNotGrantActiveStatus()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"cedula\":null}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+        });
+
+        var profile = await CreateClient(handler).ReadAsync("deal-a", "contact-a", default);
+
+        Assert.Null(profile.CoordinatorActive);
+        Assert.Null(profile.CoordinatorEmail);
+    }
+
+    [Fact]
+    public async Task ArchivedOwner_IsInactive()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"cedula\":null}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            _ => Json("{\"id\":\"owner-a\",\"email\":\"coord@example.test\",\"archived\":true,\"userId\":null}")
+        });
+
+        var profile = await CreateClient(handler).ReadAsync("deal-a", "contact-a", default);
+
+        Assert.False(profile.CoordinatorActive);
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"owner-a\",\"archived\":false,\"userId\":7}", true)]
+    [InlineData("{\"id\":\"owner-a\",\"userId\":7}", null)]
+    [InlineData("{\"id\":\"owner-a\",\"archived\":false,\"userId\":null}", null)]
+    public async Task MissingEmailOrStatus_IsHandledWithoutGrantingExtraData(string ownerJson, bool? expectedActive)
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"cedula\":null}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            _ => Json(ownerJson)
+        });
+
+        var profile = await CreateClient(handler).ReadAsync("deal-a", "contact-a", default);
+
+        Assert.Equal(expectedActive, profile.CoordinatorActive);
+        Assert.Null(profile.CoordinatorEmail);
+    }
+
+    [Fact]
+    public async Task ArchivedDeal_IsRequestedSeparatelyAfterNotFound()
+    {
+        var handler = new FakeHandler(request =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/contact-a", StringComparison.Ordinal))
+                return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"cedula\":null}}");
+            if (request.RequestUri.Query.Contains("archived=true", StringComparison.Ordinal))
+                return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":null}}");
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        var profile = await CreateClient(handler).ReadAsync("deal-a", "contact-a", default);
+
+        Assert.Null(profile.CoordinatorEmail);
+        Assert.Contains(handler.Paths, path => path.Contains("archived=true", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task UnexpectedOwnerId_IsNotAccepted()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"cedula\":null}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            _ => Json("{\"id\":\"other\",\"email\":\"coord@example.test\",\"archived\":false}")
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
+    }
+
+    [Fact]
+    public async Task UnknownProperty_IsReportedAsUnavailable()
+    {
+        var handler = new FakeHandler(_ => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\"}}"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
+    }
+
+    [Fact]
+    public async Task HttpFailure_DoesNotExposeResponseBody()
+    {
+        var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
+        { Content = new StringContent("detalle interno simulado") });
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
+        Assert.DoesNotContain("detalle interno", error.Message);
+    }
+
+    [Fact]
+    public async Task WrongContactId_IsNotAccepted()
+    {
+        var handler = new FakeHandler(_ => Json("{\"id\":\"other\",\"properties\":{\"firstname\":null,\"cedula\":null}}"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
+    }
+
+    [Fact]
+    public async Task TransportFailure_DoesNotExposeInternalDetails()
+    {
+        var handler = new FakeHandler(_ => throw new HttpRequestException("detalle interno simulado"));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
+        Assert.DoesNotContain("detalle interno", error.Message);
+    }
+
+    [Fact]
+    public async Task RateLimit_IsRetriedUsingRetryAfter()
+    {
+        var requests = 0;
+        var delays = new List<TimeSpan>();
+        var handler = new FakeHandler(request =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/contact-a", StringComparison.Ordinal))
+            {
+                if (++requests == 1)
+                {
+                    var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                    response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
+                    return response;
+                }
+                return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"cedula\":null}}");
+            }
+            return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":null}}");
+        });
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") },
+            (delay, _) => { delays.Add(delay); return Task.CompletedTask; });
+
+        await client.ReadAsync("deal-a", "contact-a", default);
+
+        Assert.Equal(2, requests);
+        Assert.Equal(new[] { TimeSpan.FromSeconds(1) }, delays);
+    }
+
+    [Fact]
+    public async Task ExhaustedRetries_ReturnUnavailable()
+    {
+        var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") },
+            (_, _) => Task.CompletedTask);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.ReadAsync("deal-a", "contact-a", default));
+
+        Assert.Equal(3, handler.Methods.Count);
+    }
+
+    private static HubSpotProfileClient CreateClient(FakeHandler handler) =>
+        new(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") });
+
+    private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK)
+    { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> response) : HttpMessageHandler
+    {
+        public List<HttpMethod> Methods { get; } = [];
+        public List<string> Paths { get; } = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Methods.Add(request.Method);
+            Paths.Add(request.RequestUri!.PathAndQuery);
+            return Task.FromResult(response(request));
+        }
+    }
+}

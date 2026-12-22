@@ -1,20 +1,25 @@
 # Investigación de diseño: HUB-01
 
+## Prueba local de lectura real
+
+- **Decisión posterior**: el responsable autorizó implementar comunicación de solo lectura con HubSpot y un modo local `--preview` usando User Secrets, sin persistencia ni autenticación del Hub. El modo solo informa conteos y no habilita sincronización ni escritura.
+- **API**: el nuevo lector del worker usa las rutas versionadas `2026-09`, recomendadas por [HubSpot para integraciones nuevas](https://developers.hubspot.com/docs/api-reference/latest/overview). La [búsqueda CRM](https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm) excluye archivados y admite hasta 10.000 resultados por consulta; al alcanzar ese umbral la prueba devuelve lectura incompleta. Por instrucción posterior del responsable se excluyen los archivados y no se hace una lectura separada para ellos.
+
 **Fecha**: 2026-12-21. Las decisiones siguientes son de diseño propuesto; no sustituyen las aprobaciones de D01–D05 ni la definición futura D06 en [plan.md](plan.md). No se consultaron datos ni configuración de la cuenta de HubSpot.
 
 ## Identidad y alcance
 
-- **Decisión**: usar `HubspotDealId` como llave externa opaca por identidad local y `HubspotContactId` como vínculo no único; solo pipeline `713763098`, incluidos activos e históricos elegibles. Crear estudiantes nuevos; conservar sin actualización los existentes cuyo contacto único no haya cambiado. Cero o varios contactos distintos: fallo del negocio; uno diferente: actualizar solo `HubspotContactId`, conservando los demás datos y relaciones.
+- **Decisión**: usar `HubspotDealId` como llave externa opaca por identidad local y `HubspotContactId` como vínculo no único; solo el pipeline configurado para el ambiente, incluidos activos e históricos elegibles. El responsable confirmó `default` para Development y Staging y `713763098` para Production. Crear estudiantes nuevos; conservar sin actualización los existentes cuyo contacto único no haya cambiado. Cero o varios contactos distintos: fallo del negocio; uno diferente: actualizar solo `HubspotContactId`, conservando los demás datos y relaciones.
 - **Motivo**: FR-002–004/015–018 y aclaraciones del responsable; un contacto puede tener varios negocios.
 - **Alternativas**: llave de contacto, fusionar negocios, actualizar estudiantes existentes sin cambio de contacto o escoger un contacto entre varios; descartadas por las reglas y aclaraciones.
-- **Pendiente**: D01/D02/D04; el modelo físico y los permisos no se deducen del pipeline. El responsable confirmó incluir archivados, que `estado = Activo` identifica un negocio activo y que un estado vacío o desconocido causa fallo sin alterar el registro. La instrucción posterior no usa `periodo_de_ingreso` como filtro ni establece un límite automático; D01 conserva pendiente el impacto contractual frente a la referencia inicial de 160 estudiantes.
+- **Pendiente**: D01/D02/D04; el modelo físico y los permisos no se deducen del pipeline. El responsable decidió excluir archivados y confirmó que `estado = Activo` identifica un negocio activo y que un estado vacío o desconocido causa fallo sin alterar el registro. La instrucción posterior no usa `periodo_de_ingreso` como filtro ni establece un límite automático; D01 conserva pendiente el impacto contractual frente a la referencia inicial de 160 estudiantes.
 
 ## Lectura de HubSpot
 
-- **Decisión**: diseñar un cliente de solo lectura que seleccione el pipeline, recorra todas las páginas y lea asociaciones deal–contact de forma completa. Para archivados, usar una lectura separada que permita listarlos, comprobar el pipeline con metadatos mínimos aprobados y descartar otros negocios sin procesarlos ni persistirlos. Contar contactos distintos, no etiquetas de asociación; no inferir unicidad desde una página parcial. Solicitar solo campos aprobados.
+- **Decisión**: diseñar un cliente de solo lectura que seleccione el pipeline, recorra todas las páginas y lea asociaciones deal–contact de forma completa. Excluir negocios archivados sin consultar un listado separado. Contar contactos distintos, no etiquetas de asociación; no inferir unicidad desde una página parcial. Solicitar solo campos aprobados.
 - **Motivo**: [HubSpot CRM Search](https://developers.hubspot.com/docs/api-reference/latest/crm/search-the-crm) documenta filtros y paginación y advierte consistencia eventual y exclusión de objetos archivados. El [listado de deals](https://developers.hubspot.com/docs/api-reference/latest/crm/objects/deals/get-deals) documenta `archived=true` para obtener solo archivados, y [asociaciones CRM](https://developers.hubspot.com/docs/api-reference/latest/crm/associations/associate-records/guide) documenta asociaciones y etiquetas. Histórico de negocio y objeto archivado no son sinónimos.
 - **Alternativas**: listar todo y filtrar nombres localmente, aceptar solo la primera página o usar la primera asociación; descartadas por alcance y calidad de identidad.
-- **Pendiente**: D02 determina las demás propiedades, permisos y cuenta; debe validar si el acceso autorizado permite listar archivados y recuperar sus propiedades y asociaciones, así como la lectura mínima de metadatos ajenos al pipeline cuando sea necesaria para filtrar. No asumir que se puedan recuperar registros purgados. La propiedad de estado y el tratamiento de valores ausentes/desconocidos fueron confirmados; no aplicar filtro por `periodo_de_ingreso`. Paginación interrumpida no implica ausencia ni autoriza borrar.
+- **Pendiente**: D02 determina las demás propiedades, permisos y cuenta; debe validar el acceso a los campos y asociaciones de negocios no archivados. No asumir que se puedan recuperar registros purgados. La propiedad de estado y el tratamiento de valores ausentes/desconocidos fueron confirmados; no aplicar filtro por `periodo_de_ingreso`. Paginación interrumpida no implica ausencia ni autoriza borrar.
 
 ## Worker e inicio manual
 
@@ -32,10 +37,10 @@
 
 ## Identidad y secretos
 
-- **Decisión**: el responsable confirmó que la service key de HubSpot ya tiene autorizada la lectura de negocios, contactos y usuarios. Los nombres concretos de los scopes y su funcionamiento en los escenarios de archivados y asociaciones no se han comprobado en esta sesión. En desarrollo cada host que necesite la credencial la carga mediante User Secrets asociado a ese host; User Secrets no cifra sus valores. API y worker no comparten secretos automáticamente. Un secreto de HubSpot nunca es la identidad API↔worker.
+- **Decisión**: el responsable confirmó que la service key de HubSpot ya tiene autorizada la lectura de negocios, contactos y usuarios. Los nombres concretos de los scopes y su funcionamiento en los escenarios de asociaciones no se han comprobado en esta sesión. En desarrollo cada host que necesite la credencial la carga mediante User Secrets asociado a ese host; User Secrets no cifra sus valores. API y worker no comparten secretos automáticamente. Un secreto de HubSpot nunca es la identidad API↔worker.
 - **Motivo**: mínimo privilegio y aislamiento; [Microsoft, secretos en desarrollo](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0); [HubSpot, Service Keys](https://developers.hubspot.com/changelog/service-keys).
 - **Alternativas**: almacenar la clave en `appsettings`, comandos versionados, navegador o logs; descartadas. No asumir Private App ni sistema de secretos productivo específico.
-- **Pendiente**: D02/D05, validar los escenarios de archivados y asociaciones, el gestor aprobado, permisos de cada host y controles institucionales para API.
+- **Pendiente**: D02/D05, validar los escenarios de asociaciones, el gestor aprobado, permisos de cada host y controles institucionales para API.
 
 ## Consulta en vivo y revocación
 

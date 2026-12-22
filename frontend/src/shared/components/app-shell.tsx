@@ -1,5 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
+import { AppNavigation } from "@/shared/components/app-navigation";
+import { getCurrentUser } from "@/shared/utils/current-user";
 
 type AppShellProps = Readonly<{
   children: React.ReactNode;
@@ -29,11 +30,7 @@ export function AppShell({ children }: AppShellProps) {
 
       <div className="app-frame">
         <aside className="sidebar">
-          <nav aria-label="Navegación principal">
-            <Link className="nav-link" href="/" aria-current="page">
-              Inicio
-            </Link>
-          </nav>
+          <AppNavigation isAdmin={getCurrentUser()?.role === "admin"} />
         </aside>
 
         <main className="main-content" id="main-content">
@@ -43,4 +40,3 @@ export function AppShell({ children }: AppShellProps) {
     </div>
   );
 }
-

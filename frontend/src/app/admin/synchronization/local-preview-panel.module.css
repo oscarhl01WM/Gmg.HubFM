@@ -1,0 +1,60 @@
+.panel {
+  max-width: 65rem;
+}
+.panel h2 {
+  margin-top: 0.8rem;
+}
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--hub-radius-badge);
+  background: var(--hub-proto-green-soft);
+  color: var(--hub-proto-green-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.button {
+  margin: 1.3rem 0;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: var(--hub-radius-control);
+  background: var(--hub-proto-green-dark);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.results {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hub-proto-line);
+}
+.results h3 {
+  margin: 0 0 0.5rem;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.counts div {
+  padding: 0.85rem;
+  border: 1px solid var(--hub-proto-line);
+  border-radius: var(--hub-radius-control);
+}
+.counts dt {
+  color: var(--hub-proto-muted);
+  font-size: 0.9rem;
+}
+.counts dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.panel .error {
+  color: var(--hub-status-red-text);
+}

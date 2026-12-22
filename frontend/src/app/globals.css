@@ -129,6 +129,25 @@ textarea {
   color: var(--hub-proto-green-dark);
 }
 
+.nav-toggle {
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.nav-submenu {
+  margin-left: 0.8rem;
+  padding-left: 0.4rem;
+  border-left: 1px solid var(--hub-proto-line);
+}
+
+.nav-submenu[hidden] {
+  display: none;
+}
+
 .main-content {
   width: min(100%, var(--hub-content-max-width));
   margin: 0 auto;
@@ -191,8 +210,7 @@ h2 {
   }
 
   .sidebar nav {
-    display: flex;
-    min-width: max-content;
+    display: grid;
   }
 
   .main-content {
@@ -234,4 +252,3 @@ h2 {
     transition-duration: 0.01ms !important;
   }
 }
-
