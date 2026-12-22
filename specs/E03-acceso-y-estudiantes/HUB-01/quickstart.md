@@ -1,6 +1,6 @@
 # Guía de validación propuesta: HUB-01
 
-La sincronización y la lectura local están conectadas en Development a la sesión real de Super admin. Las migraciones de estudiantes y ejecuciones se aplicaron en la base local autorizada y se validó el repositorio con datos sintéticos revertidos. Falta validar el flujo completo con HubSpot, la sesión real y SQL Server. La estrategia de pruebas de integración y extremo a extremo está pendiente; esta guía describe validación funcional manual, no selecciona una herramienta o suite de integración/E2E.
+HUB-01 fue cerrada por decisión de la persona responsable el 2026-12-22, tras confirmar la sincronización manual local y visualizar datos en la lista. La sincronización y la lectura local están conectadas en Development a la sesión real de Super admin. Las migraciones de estudiantes y ejecuciones se aplicaron en la base local autorizada y se validó el repositorio con datos sintéticos revertidos. Las validaciones de fallos, concurrencia, recuperación y revocación siguen diferidas; el cierre no constituye aprobación de producción. La estrategia de pruebas de integración y extremo a extremo está pendiente; esta guía describe validación funcional manual, no selecciona una herramienta o suite de integración/E2E.
 
 ## Prerrequisitos
 
@@ -96,7 +96,7 @@ El lector usa la API de HubSpot `2026-09`: busca negocios no archivados por pipe
 - Worker: 70 pruebas unitarias aprobadas con `dotnet test Hub.SyncWorker.sln --no-restore`.
 - Frontend: 58 pruebas aprobadas, `npm run lint` y `npm run build` completados.
 
-Las pruebas unitarias anteriores usan dobles y no validan todos los escenarios en navegador. Con autorización del responsable se aplicaron las migraciones EF `Hub01Students` y `Hub01SyncRun` en `HubFM` de `localhost,1433`; se comprobó la creación de una identidad, la repetición sin cambios, la actualización del contacto, la estabilidad del ID local, dos negocios con el mismo contacto, el rechazo de negocios duplicados y el registro de una ejecución con cuenta sintética. Los registros sintéticos se revirtieron en una transacción. La persona responsable confirmó que la sincronización manual funciona localmente; la concurrencia, recuperación, revocación y los casos extremos siguen sin validarse. HUB-02 implementó la API de perfiles de solo lectura, pendiente de validación con datos autorizados; véanse [tasks.md](tasks.md) y [plan.md](plan.md).
+Las pruebas unitarias anteriores usan dobles y no validan todos los escenarios en navegador. Con autorización del responsable se aplicaron las migraciones EF `Hub01Students` y `Hub01SyncRun` en `HubFM` de `localhost,1433`; se comprobó la creación de una identidad, la repetición sin cambios, la actualización del contacto, la estabilidad del ID local, dos negocios con el mismo contacto, el rechazo de negocios duplicados y el registro de una ejecución con cuenta sintética. Los registros sintéticos se revirtieron en una transacción. La persona responsable confirmó que la sincronización manual funciona localmente y mostró la lista con datos de HubSpot, incluida una coordinación resuelta; esto no valida por sí solo todos los campos o casos del perfil. La concurrencia, recuperación, revocación y los casos extremos siguen sin validarse; véanse [tasks.md](tasks.md) y [plan.md](plan.md).
 
 ## Escenarios funcionales posteriores a la implementación
 

@@ -1,5 +1,17 @@
 # Tareas: HUB-01 — Sincronización con HubSpot
 
+**Cierre:** el 2026-12-22 la persona responsable dio por cerrada HUB-01 después de confirmar la sincronización manual local y observar la lista con datos de HubSpot. Las casillas pendientes se conservan como trabajo o validación diferidos; no se marcan como completadas ni se asignan a una tarea futura específica sin decisión adicional. Este cierre no autoriza producción.
+
+**Pendientes diferidos:**
+
+- Validar escenarios de contactos inválidos, negocios activos en conflicto, lectura incompleta y ausencia de escrituras innecesarias, además de completar las pruebas HTTP y de errores (T013, T020, T030, T032, T035 y T037).
+- Comprobar concurrencia, recuperación, pérdida de permisos y continuidad tras cierre de sesión contra SQL Server autorizado (T027–T028). El código local existe; estas garantías no se dan por verificadas de extremo a extremo.
+- Completar trazabilidad de reintentos, revisión manual de accesibilidad, contratos y documentación de operación (T016, T022, T045–T046 y T048–T049).
+- Validar los campos de perfil y sus casos de indisponibilidad o coordinación no resoluble; la pantalla de lectura corresponde a HUB-02 y no habilita edición (T038–T044 y T053).
+- Acordar y validar la identidad del proceso, secretos, conexión, seguridad y despliegue para ambientes compartidos; los endpoints de inicio y estado de sincronización están habilitados solo en Development (T023–T024, T029 y T056).
+
+La programación nocturna y el caché previsto de dos horas corresponden a trabajo futuro, fuera de HUB-01. No se han creado ni asignado tareas de seguimiento en este cierre.
+
 **Insumos**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contrato propuesto](contracts/api-y-worker.md) y [quickstart.md](quickstart.md).
 
 **Pruebas**: la constitución y la especificación requieren pruebas unitarias de métodos y comportamientos relevantes, errores y límites. Las tareas de pruebas siguientes se escriben antes del comportamiento que cubren. La estrategia de pruebas de integración y extremo a extremo está pendiente; no seleccionar herramientas ni crear suites para ellas. La validación funcional manual de `quickstart.md` requiere las decisiones y permisos aplicables.

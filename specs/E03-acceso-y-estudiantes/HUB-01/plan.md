@@ -2,7 +2,7 @@
 
 **Rama Git real**: `MG_HUB-01_Sincronizar_negocios_y_contactos_hubspot` | **Fecha**: 2026-12-21 | **Especificación**: [spec.md](spec.md)
 
-**Estado**: implementación local de sincronización y lectura con autenticación propia y persistencia de estudiantes. Las migraciones se aplicaron a la base local autorizada y se validaron operaciones básicas con datos sintéticos. HUB-02 incorporó la consulta de perfil de solo lectura; su validación real, la validación funcional completa y la configuración para otros ambientes siguen pendientes.
+**Estado**: cerrada por decisión de la persona responsable el 2026-12-22. La sincronización manual y la lectura se comprobaron en el entorno local; las migraciones se aplicaron a la base local autorizada y la persistencia básica se validó con datos sintéticos. Las validaciones y trabajos no realizados se conservan como diferidos en [tasks.md](tasks.md). El cierre no constituye aprobación de producción.
 
 ## Resumen
 
@@ -10,7 +10,7 @@ HUB-01 incorpora un worker ejecutable en una solución separada y una acción de
 
 El responsable autorizó una prueba local de lectura real sin persistencia de estudiantes; entonces aún no estaba integrada la autenticación del Hub. El worker incluye un adaptador HTTP y un comando `--preview` que presenta solo conteos y no escribe datos. Una lectura posterior autorizada del pipeline `default` obtuvo dos negocios con un contacto cada uno; la validación técnica completa de asociaciones sigue pendiente. La propiedad `estado` identifica un negocio activo con el valor `Activo`; un estado vacío o desconocido se informa y no modifica el registro. No se filtra por período y se excluyen los negocios archivados. Después se implementaron el esquema y la autorización local de HUB-01; se aplicaron las migraciones a la base local autorizada y se probaron operaciones básicas. Falta validar el flujo completo y acordar la identidad operativa del worker para otros ambientes. Véanse [research.md](research.md), [data-model.md](data-model.md) y [contracts](contracts/).
 
-La página administrativa y los endpoints de desarrollo usan la sesión real de Super admin. La lectura y la sincronización inician el worker compilado en el mismo servidor; el worker recibe su service key mediante User Secrets y la API obtiene candidatos mínimos por la salida privada del proceso. La API guarda estudiantes y resultados, sin acceso directo del worker a la base del Hub. El flujo necesita validación funcional real; está habilitado solo en Development. Las rutas administrativas y compartidas viven en `src/app` y las utilidades en `src/shared/utils`.
+La página administrativa y los endpoints de desarrollo usan la sesión real de Super admin. La lectura y la sincronización inician el worker compilado en el mismo servidor; el worker recibe su service key mediante User Secrets y la API obtiene candidatos mínimos por la salida privada del proceso. La API guarda estudiantes y resultados, sin acceso directo del worker a la base del Hub. La persona responsable confirmó el funcionamiento manual local; los casos de fallo, concurrencia y revocación siguen sin validar de extremo a extremo. El inicio manual está habilitado solo en Development. Las rutas administrativas y compartidas viven en `src/app` y las utilidades en `src/shared/utils`.
 
 ## Contexto técnico
 
