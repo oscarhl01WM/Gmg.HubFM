@@ -1,10 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 3.0.0 → 3.1.0 (MINOR: amplía las longitudes de contraseña permitidas por decisión del responsable)
-Modified principles: III
-Added decisions: el mínimo de contraseña pasa de 15 a 8 caracteres; se conservan los demás requisitos
-Superseded decisions: mínimo de 15 caracteres para contraseñas
-Follow-up TODOs: definir retención de eventos y detalles de despliegue; reanudar recuperación cuando se defina el correo
+Version change: 3.1.0 → 4.0.0 (MAJOR: acota la regla de negocio activo al pipeline de interés)
+Modified principles: I, II
+Added decisions: el Hub considera únicamente el pipeline SoyCambio configurado por ambiente y valida dentro de él un máximo de un negocio activo por contacto; ignora los demás pipelines
+Superseded decisions: interpretación de un único negocio activo global entre todos los pipelines de HubSpot
+Follow-up TODOs: confirmar IDs por ambiente cuando cambien; definir retención de eventos y detalles de despliegue; reanudar recuperación cuando se defina el correo
 -->
 # Constitución del proyecto — Hub Fundación Monge
 
@@ -18,11 +18,12 @@ Follow-up TODOs: definir retención de eventos y detalles de despliegue; reanuda
 - Al interpretar cualquier insumo, se DEBEN ignorar todos los ítems relacionados con la automatización de buzones de correo, incluidos historias, tareas, criterios, integraciones y flujos. Esos elementos pertenecen a otro proyecto y no forman parte de las especificaciones, planes ni implementación de este Hub. Esta exclusión no afecta los correos necesarios para la recuperación de contraseñas del Hub.
 - La lectura de notas desde imágenes y cálculo de promedios es una opción fuera del compromiso base; requiere cambio de alcance y reglas, capacidad y destino aprobados. Los datos de muestra no son requisitos de producción por sí mismos.
 - Si los insumos discrepan o falta una definición, la especificación DEBE registrar el conflicto, responsable e impacto, y solicitar una decisión. No se deben inferir reglas productivas ni ampliar compromisos contractuales.
-- Ante las diferencias del documento de alcance de 11 de diciembre, el responsable confirmó que prevalecen las reglas vigentes recogidas en el documento de reglas y decisiones técnicas y el backlog ajustado: las rutas son plantillas sin período y un contacto puede tener como máximo un negocio activo. Cualquier efecto de este ajuste sobre el alcance contractual se debe gestionar con los responsables.
+- Ante las diferencias del documento de alcance de 11 de diciembre, el responsable confirmó que prevalecen las reglas vigentes recogidas en el documento de reglas y decisiones técnicas y el backlog ajustado: las rutas son plantillas sin período. Por decisión posterior del responsable, el Hub considera únicamente el pipeline SoyCambio configurado para el ambiente y un contacto puede tener como máximo un negocio activo dentro de ese pipeline; no se verifican ni consideran negocios de otros pipelines. Cualquier efecto de estos ajustes sobre el alcance contractual se debe gestionar con los responsables.
 
 ### II. Datos, identidad y reglas de negocio
 
 - HubSpot es fuente de referencia para identidad y datos CRM. El contacto y el negocio son entidades diferentes; cada fila operativa corresponde a un negocio asociado a un contacto y las rutas, asignaciones y resultados se relacionan con el negocio. Los campos CRM se muestran como solo lectura, salvo una integración expresamente aprobada.
+- El alcance de negocios del Hub es únicamente el pipeline SoyCambio configurado para el ambiente. La regla de máximo un negocio activo por contacto se aplica dentro de ese pipeline; los demás pipelines se ignoran, incluso al comprobar conflictos. Un negocio histórico no es necesariamente un negocio archivado; las exclusiones de archivados se rigen por la feature correspondiente.
 - El [modelo de datos entregado](../../docs/insumos/modelo-datos-borrador.md) es conceptual y provisional: claves, restricciones, correspondencia de coordinación, períodos, estados y mapeos se validarán antes de implementar el esquema o integrar datos reales. No se resolverán identidades mediante nombres no verificados.
 - Las rutas asignadas, cambios, retiros y resultados DEBEN preservar versiones e historial. Una asignación retirada no modifica la plantilla ni borra resultados. La elegibilidad, el avance y la aprobación se derivarán de reglas explícitas; un valor faltante no significa aprobado.
 - La revisión de asignaciones debe mostrar los elementos que se agregarán y respetar permisos por cada negocio, también en operaciones masivas. El avance de ruta y el estado de seguimiento son cálculos diferentes; sus fórmulas deben quedar verificables y documentadas en las especificaciones.
@@ -92,4 +93,4 @@ Esta constitución gobierna las especificaciones, planes, tareas e implementaci�
 
 Las revisiones de especificaciones, planes, tareas e implementación deben comprobar conformidad con los principios y controles aplicables. Las decisiones pendientes de negocio, seguridad, arquitectura o integración se resuelven con las personas responsables antes de implementar el comportamiento afectado o habilitar datos y efectos externos reales. Las excepciones se registran con su justificación, alcance, responsable e impacto.
 
-**Versión:** 3.1.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-22
+**Versión:** 4.0.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-22

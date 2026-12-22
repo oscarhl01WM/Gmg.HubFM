@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppShell } from "@/shared/ui/app-shell";
+import { AppShell } from "@/shared/components/app-shell";
 
 export default function ForgotPasswordPage() {
   return <AppShell><div className="page-heading"><p className="eyebrow">Acceso</p><h1>Recuperar contraseña</h1></div>

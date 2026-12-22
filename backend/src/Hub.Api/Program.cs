@@ -1,11 +1,17 @@
 using System.Security.Claims;
+using System.Net.Http.Headers;
 using Hub.Api.Observability;
+using Hub.Api.Development;
+using Hub.Api.Students;
 using Hub.Business.Identity;
 using Hub.Business.PasswordRecovery;
 using Hub.Business.Users;
+using Hub.Business.Students;
 using Hub.Models.Identity;
+using Hub.Models.Enums;
 using Hub.Repositories.Identity;
 using Hub.Repositories.Persistence;
+using Hub.Repositories.Students;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +29,30 @@ builder.Services.AddDbContext<HubDbContext>((services, options) =>
     options.UseSqlServer(connection, sql => sql.MigrationsAssembly("Hub.Migrations"));
 });
 builder.Services.AddScoped<IUserAccountRepository, UserAccountRepository>();
+builder.Services.AddScoped<StudentRepository>();
+builder.Services.AddScoped<IStudentIdentityRepository>(services => services.GetRequiredService<StudentRepository>());
+builder.Services.AddScoped<IStudentIdentityLookup>(services => services.GetRequiredService<StudentRepository>());
+builder.Services.AddScoped<IStudentDirectoryRepository>(services => services.GetRequiredService<StudentRepository>());
+builder.Services.AddScoped<SyncStudentIdentityService>();
+builder.Services.AddHttpClient("HubSpotProfiles", (services, client) =>
+{
+    client.BaseAddress = new Uri("https://api.hubapi.com/");
+    var serviceKey = services.GetRequiredService<IConfiguration>()["HubSpot:ServiceKey"];
+    if (!string.IsNullOrWhiteSpace(serviceKey)) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+}).RemoveAllLoggers();
+builder.Services.AddScoped(services => new HubSpotProfileClient(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("HubSpotProfiles"),
+    pipelineId: services.GetRequiredService<IConfiguration>()["HubSpot:PipelineId"]));
+builder.Services.AddScoped<IStudentProfileReader>(services => services.GetRequiredService<HubSpotProfileClient>());
+builder.Services.AddScoped<IStudentStateReader>(services => services.GetRequiredService<HubSpotProfileClient>());
+builder.Services.AddScoped<StudentDirectoryService>();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSingleton<ILocalPreviewProcess, LocalWorkerPreviewProcess>();
+    builder.Services.AddSingleton<LocalPreviewRunner>();
+    builder.Services.AddSingleton<ILocalSyncBatchProcess, LocalSyncBatchProcess>();
+    builder.Services.AddSingleton<LocalStudentSyncCoordinator>();
+}
 builder.Services.AddScoped<UserSessionRepository>();
 builder.Services.AddScoped<IUserSessionRepository>(services => services.GetRequiredService<UserSessionRepository>());
 builder.Services.AddScoped<ISessionRevoker>(services => services.GetRequiredService<UserSessionRepository>());
@@ -134,6 +164,48 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Hub API v1"));
+    app.MapPost("/api/v1/development/hubspot-preview", async (HttpContext context, LocalPreviewRunner runner) =>
+    {
+        if (!LocalPreviewAccess.IsAllowed(true, context.Connection.RemoteIpAddress, context.Request.Host.Host,
+                context.Request.Headers.Origin.ToString(), context.Request.Headers["X-Hub-Local-Preview"].ToString(), allowedOrigins))
+            return Results.Forbid();
+        return await LocalPreviewEndpoint.HandleAsync(runner, context);
+    }).RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.SuperAdmin)));
+
+    app.MapPost("/api/v1/student-synchronizations", async (HttpContext context, LocalStudentSyncCoordinator coordinator) =>
+    {
+        if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Results.Unauthorized();
+        var result = await coordinator.StartAsync(actorId, context.RequestAborted);
+        return result.Status switch
+        {
+            LocalStartStatus.Started => Results.Accepted($"/api/v1/student-synchronizations/{result.ExecutionId}",
+                new { executionId = result.ExecutionId, status = "running" }),
+            LocalStartStatus.AlreadyRunning => Results.Problem(statusCode: 409, title: "Ya hay una sincronización en curso."),
+            _ => Results.Problem(statusCode: 503, title: "La sincronización no está disponible.")
+        };
+    }).RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.SuperAdmin)));
+
+    app.MapGet("/api/v1/student-synchronizations/latest", async (HttpContext context, LocalStudentSyncCoordinator coordinator) =>
+    {
+        try
+        {
+            var run = await coordinator.GetLatestAsync(context.RequestAborted);
+            return run is null ? Results.NoContent() : Results.Ok(run);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { throw; }
+        catch (Exception) { return Results.Problem(statusCode: 503, title: "La sincronización no está disponible."); }
+    }).RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.SuperAdmin)));
+
+    app.MapGet("/api/v1/student-synchronizations/{id:guid}", async (Guid id, HttpContext context, LocalStudentSyncCoordinator coordinator) =>
+    {
+        try
+        {
+            var run = await coordinator.GetAsync(id, context.RequestAborted);
+            return run is null ? Results.NotFound() : Results.Ok(run);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { throw; }
+        catch (Exception) { return Results.Problem(statusCode: 503, title: "La sincronización no está disponible."); }
+    }).RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.SuperAdmin)));
 }
 
 app.MapControllers();
@@ -142,4 +214,3 @@ app.Run();
 public partial class Program
 {
 }
-

@@ -1,0 +1,8 @@
+.profile { padding: clamp(1.25rem, 3vw, 2rem); }
+.profile h2 { margin: 1.6rem 0; }
+.back { color: #116d22; font-weight: 700; text-underline-offset: .18em; }
+.back:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin: 0; }
+.details dt { color: #536357; font-size: .9rem; font-weight: 700; margin-bottom: .4rem; }
+.details dd { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .details { grid-template-columns: 1fr; } }
