@@ -398,7 +398,7 @@ erDiagram
 
 ### Accesos y auditoría
 
-- **APP_USER**, **APP_ROLE** y **USER_ROLE** representan acceso institucional y los roles de Coordinación, Coordinación con permiso de edición y Super admin.
+- **APP_USER**, **APP_ROLE** y **USER_ROLE** son un diseño provisional de acceso. La constitución 2.0.0 prevalece: cada usuario tiene exactamente un rol principal, Super admin o Coordinación; el permiso de edición transversal es individual y no es un rol. El esquema y cardinalidad del diagrama deben ajustarse antes del DDL.
 - Coordinación puede consultar todas las carteras y editar la propia o una delegada vigente. Coordinación con permiso de edición puede editar datos de Hub FM de cualquier negocio y registrar notas CECI. Super admin administra registros, usuarios y delegaciones.
 - **ACCESS_DELEGATION** guarda inicio, fin, revocación y creador. La delegación vence por fecha y no cambia el propietario del negocio en HubSpot.
 - Las tablas de auditoría registran actor, acción y fecha para asignaciones, cambios de ruta y delegaciones. El historial no se borra al retirar una asignación o reemplazar una ruta.

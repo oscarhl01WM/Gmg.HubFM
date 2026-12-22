@@ -77,11 +77,24 @@ textarea {
   gap: 1rem;
 }
 
-.brand-logo {
+.brand-logo-frame {
+  position: relative;
   display: block;
-  width: auto;
-  height: 2.8rem;
-  object-fit: contain;
+  width: 10rem;
+  height: 3.75rem;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.brand-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 14rem;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
 }
 
 .brand-divider {
@@ -103,14 +116,99 @@ textarea {
 }
 
 .sidebar {
+  display: flex;
+  min-width: 0;
   padding: 1.5rem 0.9rem;
   border-right: 1px solid var(--hub-proto-line);
   background: var(--hub-proto-surface);
 }
 
 .sidebar nav {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.nav-primary,
+.account-options:not([hidden]) {
   display: grid;
   gap: 0.35rem;
+}
+
+.account-section {
+  margin-top: auto;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hub-proto-line);
+}
+
+.account-options:not([hidden]) {
+  margin-bottom: 0.5rem;
+}
+
+.account-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--hub-proto-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.account-trigger:hover,
+.account-trigger[aria-expanded="true"] {
+  background: var(--hub-proto-green-soft);
+}
+
+.account-avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hub-proto-green-soft);
+  color: var(--hub-proto-green-dark);
+  font-weight: 700;
+}
+
+.account-identity {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+
+.account-name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-role {
+  color: var(--hub-proto-muted);
+  font-size: 0.75rem;
+}
+
+.account-chevron {
+  flex: 0 0 auto;
+  color: var(--hub-proto-muted);
+  font-size: 1.1rem;
+}
+
+.account-error {
+  margin: 0.25rem 0.8rem;
+  color: #9b2020;
+  font-size: 0.875rem;
 }
 
 .nav-link {
@@ -178,21 +276,69 @@ h2 {
   color: var(--hub-proto-muted);
 }
 
+.form-panel { max-width: 34rem; }
+.hub-form { display: grid; gap: 0.65rem; }
+.placeholder-form { margin-top: 1.25rem; }
+.hub-form label { font-weight: 700; }
+.hub-form input, .hub-form select { min-height: 2.75rem; padding: 0.55rem; border: 1px solid #87938a; border-radius: 0.4rem; }
+.hub-form button, .action-button { min-height: 2.75rem; padding: 0.55rem 1rem; border: 0; border-radius: 0.4rem; background: #167b26; color: white; font-weight: 700; cursor: pointer; }
+.hub-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+.hub-form .form-error { color: #9b2020; }
+.users-list { margin-top: 1.5rem; }
+.reactivation-form { max-width: 32rem; margin-top: 1.5rem; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 0.75rem; border-bottom: 1px solid var(--hub-proto-line); }
+td select { min-height: 2.75rem; }
+.status-message { margin: 0 0 1rem; }
+.nav-button { width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; }
+
 @media (max-width: 850px) {
   .app-frame {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .sidebar {
-    overflow-x: auto;
     padding: 0.5rem 0.8rem;
     border-right: 0;
     border-bottom: 1px solid var(--hub-proto-line);
   }
 
   .sidebar nav {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .nav-primary {
     display: flex;
-    min-width: max-content;
+    min-width: 0;
+    flex: 1;
+    overflow-x: auto;
+  }
+
+  .account-section {
+    position: relative;
+    min-width: 0;
+    max-width: 14rem;
+    flex: 0 1 14rem;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .account-options:not([hidden]) {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    width: min(18rem, calc(100vw - 1.6rem));
+    margin: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--hub-proto-line);
+    border-radius: var(--hub-radius-panel);
+    background: var(--hub-proto-surface);
+    box-shadow: var(--hub-proto-shadow);
   }
 
   .main-content {
@@ -210,8 +356,17 @@ h2 {
     gap: 0.7rem;
   }
 
+  .brand-logo-frame {
+    width: 8.5rem;
+    height: 3.25rem;
+  }
+
   .brand-logo {
-    height: 2.35rem;
+    width: 12rem;
+  }
+
+  .account-section {
+    flex-basis: 11rem;
   }
 
   .main-content {

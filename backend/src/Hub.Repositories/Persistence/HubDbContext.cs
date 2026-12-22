@@ -1,0 +1,30 @@
+using Hub.Models.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hub.Repositories.Persistence;
+
+public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbContext(options)
+{
+    public DbSet<UserAccount> Accounts => Set<UserAccount>();
+    public DbSet<UserSession> Sessions => Set<UserSession>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        var account = modelBuilder.Entity<UserAccount>();
+        account.ToTable("APP_USER", table =>
+        {
+            table.HasCheckConstraint("CK_APP_USER_Role", "[Role] IN (1, 2)");
+            table.HasCheckConstraint("CK_APP_USER_Status", "[Status] IN (1, 2, 3, 4)");
+        });
+        account.HasKey(x => x.Id);
+        account.Property(x => x.Email).HasMaxLength(320).UseCollation("Latin1_General_100_CI_AS_SC").IsRequired();
+        account.Property(x => x.PasswordHash).HasMaxLength(512);
+        account.HasIndex(x => x.Email).IsUnique().HasFilter("[Status] <> 2").HasDatabaseName("UX_APP_USER_Email_Enabled");
+
+        var session = modelBuilder.Entity<UserSession>();
+        session.ToTable("USER_SESSION");
+        session.HasKey(x => x.Id);
+        session.HasIndex(x => x.UserId);
+        session.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
