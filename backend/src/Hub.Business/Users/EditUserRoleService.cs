@@ -1,0 +1,28 @@
+using Hub.Business.Identity;
+using Hub.Models.Identity;
+
+namespace Hub.Business.Users;
+
+public sealed class EditUserRoleService(IUserAccountRepository accounts, IIdentityUnitOfWork unitOfWork, IClock clock, ISecurityEventSink events)
+{
+    public async Task<IdentityResult> ChangeRoleAsync(Guid actorId, Guid targetId, UserRole role, CancellationToken cancellationToken)
+    {
+        var result = await unitOfWork.ExecuteAtomicallyAsync(async token =>
+        {
+            var actor = await accounts.FindByIdAsync(actorId, token);
+            if (actor is null || !actor.CanSignIn() || actor.MustChangePassword || actor.Role != UserRole.SuperAdmin) return IdentityResult.NotAuthorized;
+            if (!Enum.IsDefined(role)) return IdentityResult.InvalidInput;
+            var target = await accounts.FindByIdAsync(targetId, token);
+            if (target is null) return IdentityResult.NotFound;
+            if (target.Role == UserRole.SuperAdmin && target.Status == UserAccountStatus.Active && role != UserRole.SuperAdmin
+                && await accounts.CountActiveSuperAdminsAsync(token) <= 1) return IdentityResult.LastActiveSuperAdmin;
+            target.Role = role;
+            await accounts.UpdateAsync(target, token);
+            return IdentityResult.Success;
+        }, cancellationToken);
+        events.Write(new SecurityEvent(actorId, SecurityEventAction.AccountUpdated,
+            result == IdentityResult.Success ? SecurityEventOutcome.Succeeded : result == IdentityResult.NotAuthorized ? SecurityEventOutcome.Denied : SecurityEventOutcome.Failed,
+            clock.UtcNow));
+        return result;
+    }
+}

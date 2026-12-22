@@ -1,5 +1,7 @@
 # Plan de implementación: Administrar usuarios y recuperar contraseña
 
+> **Actualización del responsable:** se implementa SQL Server para AUTH-01 y se ubican scripts y migraciones en `base-de-datos/`. Se difieren la recuperación y cualquier operación que requiera envío o verificación por correo; su pantalla usará datos simulados. Super admin asigna contraseña temporal al alta y la persona debe cambiarla antes de acceder a las demás funciones. El correo es único sin distinguir mayúsculas entre cuentas activas y pendientes; puede reutilizarse si la cuenta anterior está desactivada y no se permite reactivarla mientras exista conflicto. La llave se proveerá ofuscada en configuración local de la aplicación, una decisión con riesgo porque la ofuscación no protege la llave frente a quien acceda al programa y archivo. Esta actualización prevalece sobre los bloqueos y flujos anteriores de este plan.
+
 **Rama**: OH_AUTH-01_Administrar-usuarios-recuperar-contrasenia | **Fecha**: 2026-12-21 | **Especificación**: [spec.md](spec.md)
 
 ## Resumen
@@ -10,13 +12,17 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 
 ## Contexto técnico
 
-- **Backend**: .NET 10; proyectos Hub.Api, Hub.Business, Hub.Models y Hub.Repositories; EF Core definido, SQL Server objetivo. Proveedor, conexión, esquema y migraciones pendientes de aprobación.
+- **Backend**: .NET 10; proyectos Hub.Api, Hub.Business, Hub.Models y Hub.Repositories; EF Core y SQL Server confirmados por el responsable. El modelo físico, la conexión y las migraciones siguen pendientes de aprobación.
 - **Frontend**: Next.js 16.5.3, React 19.3.1, TypeScript, Node.js 24; rutas bajo `frontend/src/app`.
 - **Pruebas**: xUnit 2.9.3 y Jest con React Testing Library. La estrategia y herramienta de integración/E2E permanecen pendientes.
 - **Contratos**: OpenAPI versionado; [contrato semántico](contracts/usuarios-y-recuperacion.md) sujeto a diseño del mecanismo de sesión y del proveedor configurable.
-- **Seguridad**: comparación de correo sin distinción de mayúsculas; un perfil y autorización efectiva por operación; secretos cifrados en BD; sin integración con gestor corporativo; sin límite de solicitudes por ahora; sesiones revocadas al cambiar contraseña o desactivar cuenta. La última cuenta Super admin activa no se desactiva, incluso con solicitudes concurrentes. P-06 y P-07 bloquean los comportamientos de edición indicados en la tabla.
+- **Seguridad**: comparación de correo sin distinción de mayúsculas; un perfil y autorización efectiva por operación; secretos cifrados en BD; sin integración con gestor corporativo; sin límite de solicitudes por ahora; sesiones revocadas al cambiar contraseña o desactivar cuenta. El correo nuevo se verifica antes de activarse y al confirmarlo se revocan sesiones y enlaces. La última cuenta Super admin activa no se desactiva ni cambia de perfil, incluso con solicitudes concurrentes.
 - **Ambientes**: pruebas y producción con parámetros independientes. Pendiente diseño de custodia, rotación y recuperación de llaves, topología y despliegue.
-- **Contraseña**: 15–128 caracteres, al menos una mayúscula, una minúscula y un dígito, sin exigir símbolos; permitir espacios y símbolos. La composición responde a la solicitud del responsable y difiere de NIST SP 800-63B-4; ver [investigación](research.md).
+- **Contraseña**: 15–128 caracteres, al menos una mayúscula, una minúscula y un dígito, sin exigir símbolos; permitir espacios y símbolos. El adaptador aislado usa `PasswordHasher<UserAccount>` de ASP.NET Core Identity para el hash; el mecanismo de sesiones sigue sujeto a T007. La composición responde a la solicitud del responsable y difiere de NIST SP 800-63B-4; ver [investigación](research.md).
+
+### Guías locales de Next.js revisadas
+
+La documentación instalada de Next.js 16.5.3 para formularios, autenticación, seguridad de datos, variables de entorno y Route Handlers indica que las acciones y rutas del servidor deben validar autenticación y autorización en cada operación. La validación del navegador mejora el formulario, pero la API debe volver a validar y autorizar. Los secretos no deben exponerse mediante variables `NEXT_PUBLIC_` ni enviarse al cliente. Los Route Handlers viven bajo `app` y no pueden compartir el mismo segmento con `page.tsx`. Estas guías no sustituyen el contrato de sesión pendiente de T007.
 
 ## Chequeo de constitución
 
@@ -26,7 +32,7 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 |------|------------------------|--------------------------------|
 | Alcance y trazabilidad | Cumple: AUTH-01 y decisiones del responsable; GOB-03 no aplica. | Cumple: alta, edición, desactivación, reactivación, reenvío, recuperación y parámetros; sin buzones. |
 | Datos y reglas | Bloqueado para esquema definitivo hasta aprobación de proveedor/modelo. | Diseño lógico en [data-model.md](data-model.md); correo sin distinción de mayúsculas y un perfil. |
-| Seguridad, permisos y privacidad | Pendientes P-12 y P-15 para retención y llaves, y AUTH-01-P06/P07 para edición. | Contrato reserva secretos y exige autorización, revocación y reactivación con contraseña nueva. Cambio de correo y cambio de perfil del último Super admin bloqueados por P-06/P07. |
+| Seguridad, permisos y privacidad | Pendientes P-12 y P-15 para retención y llaves. | Contrato reserva secretos y exige autorización, revocación, reactivación con contraseña nueva, verificación de correo y protección del último Super admin. |
 | Arquitectura | Cumple con proyectos existentes y API propia. | Cumple en diseño; implementación de identidad y claves pendiente de definir. |
 | HubSpot, IA y efectos externos | No aplica a HubSpot e IA; correo sujeto a configuración y conectividad. | Cumple: adaptador de correo por ambiente, sin dependencia de GOB-03. |
 | Interfaz y accesibilidad | Aplican sistema visual, roles y responsividad. | Formularios de acceso, usuarios, recuperación, cambio de contraseña y parámetros; verificar teclado, foco, etiquetas, contraste, tamaños y zoom. Permisos efectivos en API. |
@@ -41,13 +47,16 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 | GOB-03 | Resuelto: no es dependencia. | No incorporar automatización de buzones. |
 | D-08 | Resuelto funcionalmente: servicio, remitente y credenciales son parámetros por ambiente. | Configurar valores reales y verificar conectividad antes de enviar. |
 | P-12 | Desactivación sin eliminación resuelta; plazo de retención de eventos y otros datos pendiente con responsables. | No cerrar política productiva de limpieza hasta decisión. |
-| P-15 | Pruebas/producción, cifrado de secretos en BD y ausencia de gestor corporativo resueltos. | Definir y aprobar dónde se guarda la llave fuera de BD y código, acceso, rotación, respaldo y recuperación antes de habilitar secretos reales. Topología y despliegue pendientes. |
+| P-15 | Pruebas/producción, cifrado de secretos en BD y ausencia de gestor corporativo resueltos. El responsable indicó que la llave se proveerá ofuscada en configuración local de la aplicación. | La ofuscación no es protección criptográfica de la llave. Correo y secretos reales quedan diferidos; topología y despliegue pendientes. |
 | AUTH-01-P04 | Política de contraseña definida según recomendación solicitada. | Documentada en spec; NIST recomienda no imponer composición. |
 | AUTH-01-P05 | Incluido el cambio de contraseña autenticado con verificación de la contraseña actual. | Revocar todas las sesiones al completar el cambio; credencial y sesiones intactas ante validación fallida. |
-| AUTH-01-P06 | Pendiente con responsable y TI: verificación del nuevo correo y tratamiento de sesiones y enlaces al cambiarlo. | Bloquea implementar el cambio de correo hasta decisión; puede avanzar diseño de interfaz y validación aislada. |
-| AUTH-01-P07 | Pendiente con responsable: cambio de perfil de la última cuenta Super admin activa y continuidad administrativa. | Bloquea implementar ese caso de cambio de perfil; permite trabajo independiente de alta, recuperación y edición de otros perfiles. |
+| AUTH-01-P06 | Resuelto por el responsable: verificar el nuevo correo antes de activarlo y revocar sesiones y enlaces al confirmarlo. | Conservar correo anterior hasta confirmación y mantener unicidad al completar el cambio. |
+| AUTH-01-P07 | Resuelto por el responsable: no permitir cambiar el perfil de la última cuenta Super admin activa. | Proteger el invariante también ante desactivaciones y cambios de perfil concurrentes. |
+| T002 | El responsable eligió un script de base de datos controlado y ejecutado por TI para crear la primera cuenta Super admin. | No se habilita un endpoint público de alta inicial. El script concreto depende del modelo aprobado y no contendrá credenciales en claro ni secretos versionados. |
+| T003 | El responsable autorizó SQL Server y el modelo necesario de AUTH-01. | El esquema, la migración y el script están en `base-de-datos/`; falta validarlos en una instancia real y configurar conexiones por ambiente. |
+| T005 | El responsable confirmó que el correo remitente está alojado en Microsoft 365 / Exchange Online. | Pendientes método de envío, autenticación moderna y autorizaciones de TI; no guardar contraseñas reales en el repositorio. |
 
-**Gate tras el diseño**: el trabajo independiente y las pruebas con dobles pueden avanzar. No habilitar cambio de correo hasta resolver AUTH-01-P06, ni el cambio de perfil de la última cuenta Super admin activa hasta resolver AUTH-01-P07. La persistencia, llaves y activación real conservan los bloqueos de P-15 y del modelo aprobado; ninguna decisión pendiente se sustituye por un valor predeterminado.
+**Gate tras el diseño**: el esquema SQL Server puede implementarse y debe validarse antes del uso real. La integración de correo, los secretos reales, la política de retención y la topología permanecen pendientes.
 
 ## Estructura del proyecto
 

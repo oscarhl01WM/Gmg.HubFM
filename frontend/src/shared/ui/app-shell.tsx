@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { SessionNavigation } from "./session-navigation";
 
 type AppShellProps = Readonly<{
   children: React.ReactNode;
@@ -14,14 +14,17 @@ export function AppShell({ children }: AppShellProps) {
 
       <header className="topbar">
         <div className="brand-lockup">
-          <Image
-            className="brand-logo"
-            src="/brand/logo-fundacion-monge.png"
-            alt="Fundación Monge"
-            width={1366}
-            height={768}
-            priority
-          />
+          <span className="brand-logo-frame">
+            <Image
+              className="brand-logo"
+              src="/brand/logo-fundacion-monge.png"
+              alt="Fundación Monge"
+              width={1366}
+              height={768}
+              priority
+              unoptimized
+            />
+          </span>
           <span className="brand-divider" aria-hidden="true" />
           <span className="product-name">Hub</span>
         </div>
@@ -30,9 +33,7 @@ export function AppShell({ children }: AppShellProps) {
       <div className="app-frame">
         <aside className="sidebar">
           <nav aria-label="Navegación principal">
-            <Link className="nav-link" href="/" aria-current="page">
-              Inicio
-            </Link>
+            <SessionNavigation />
           </nav>
         </aside>
 

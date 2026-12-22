@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="../Hub.Business/Hub.Business.csproj" />
     <ProjectReference Include="../Hub.Repositories/Hub.Repositories.csproj" />
+    <ProjectReference Include="../../../base-de-datos/Hub.Migrations.csproj" />
     <PackageReference Include="Gmg.Common.Core" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />

@@ -1,5 +1,7 @@
 # Especificación: Administrar usuarios y recuperar contraseña
 
+> **Decisiones vigentes posteriores:** mientras se define el correo, se difiere la recuperación y la verificación por correo y se muestra un placeholder con datos simulados. Super admin asigna una contraseña temporal al crear una cuenta; esta debe cambiarse antes de acceder al resto del Hub. Para permitir reactivación sin correo se aplica el mismo mecanismo temporal, conservando la cuenta y revocando sesiones. El correo se compara sin distinguir mayúsculas y es único entre cuentas activas o pendientes. El correo de una cuenta desactivada se puede reutilizar; su reactivación se rechaza si otra cuenta activa o pendiente lo usa. Estas decisiones prevalecen sobre las referencias anteriores a envío inicial y unicidad global de este documento.
+
 **Rama**: OH_AUTH-01_Administrar-usuarios-recuperar-contrasenia
 
 **Creada**: 2026-12-21 | **Estado**: Borrador
@@ -32,8 +34,10 @@ Como Super admin quiero crear, editar, desactivar y reactivar cuentas para contr
 6. **Dada** una cuenta pendiente de completar su reactivación, **cuando** la persona intenta acceder con la contraseña anterior, **entonces** se deniega el acceso.
 7. **Dada** una única cuenta Super admin activa, **cuando** se intenta desactivarla, **entonces** se rechaza la operación y se conserva activa.
 8. **Dada** una cuenta nueva o pendiente de completar su reactivación cuyo enlace venció o no llegó, **cuando** Super admin solicita otro enlace, **entonces** se envía al correo registrado y se invalida el enlace anterior.
-9. **Dada** una cuenta y un Super admin autenticado, **cuando** modifica su correo o perfil con datos válidos, **entonces** se conserva la misma cuenta y su historial con los datos actualizados.
+9. **Dada** una cuenta y un Super admin autenticado, **cuando** modifica su perfil o solicita cambiar el correo con datos válidos, **entonces** se conserva la misma cuenta y su historial; el correo nuevo entra en vigor solo después de verificarse.
 10. **Dado** un correo inválido o ya asociado a otra cuenta sin distinguir mayúsculas de minúsculas, **cuando** Super admin intenta asignarlo a la cuenta editada, **entonces** se rechaza el cambio de correo.
+11. **Dado** un cambio de correo pendiente de verificación, **cuando** se confirma el correo nuevo, **entonces** se activa el nuevo correo y se revocan las sesiones y enlaces vigentes de esa cuenta.
+12. **Dada** una única cuenta Super admin activa, **cuando** se intenta cambiar su perfil, **entonces** se rechaza la operación y se conserva el perfil Super admin.
 
 ### Historia 2: Establecer, recuperar y cambiar contraseña (P1)
 
@@ -68,6 +72,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 
 - Las solicitudes simultáneas de alta con el mismo correo ignorando mayúsculas crean como máximo una cuenta.
 - Las solicitudes simultáneas de desactivación de cuentas Super admin no pueden dejar al Hub sin una cuenta Super admin activa.
+- Las solicitudes simultáneas de desactivación o cambio de perfil de cuentas Super admin no pueden dejar al Hub sin una cuenta Super admin activa.
 - La cuenta desactivada no inicia sesión, no conserva acceso y no obtiene acceso mediante enlaces.
 - La solicitud de un nuevo enlace invalida el anterior aun si el envío posterior falla; se puede solicitar otro.
 - Al usar simultáneamente un enlace, solo un consumo cambia la contraseña.
@@ -80,9 +85,9 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 
 - **FR-001**: Solo Super admin autenticado crea, edita, desactiva y reactiva usuarios y administra parámetros generales; la API aplica autorización efectiva.
 - **FR-002**: El alta requiere correo válido sin restricción de dominio y exactamente un perfil principal: Super admin o Coordinación. El permiso individual de edición no es un perfil.
-- **FR-003**: El correo completo es único sin distinguir mayúsculas/minúsculas; no se aplican otras equivalencias ni normalización de dominios. Correos con dominios distintos corresponden a cuentas distintas.
-- **FR-004**: Crear una cuenta envía al correo registrado un enlace para establecer su primera contraseña. No existe registro público.
-- **FR-005**: Super admin puede desactivar y reactivar una cuenta, conservando la misma cuenta y su historial; no se ofrece eliminación. El Hub impide desactivar la última cuenta Super admin activa, incluso ante solicitudes simultáneas. Desactivar impide iniciar sesión y revoca sus sesiones y enlaces vigentes. Al solicitar la reactivación, el Hub envía un enlace al correo registrado para establecer una nueva contraseña y mantiene la cuenta sin acceso hasta que se complete ese paso.
+- **FR-003**: El correo completo es único entre cuentas activas y pendientes sin distinguir mayúsculas/minúsculas. Se puede reutilizar el de una cuenta desactivada, pero no reactivarla mientras otra activa o pendiente lo use. No se aplican equivalencias de dominios.
+- **FR-004**: Mientras el correo esté diferido, Super admin asigna una contraseña temporal al crear la cuenta; la persona debe cambiarla antes de acceder a otras funciones. No existe registro público.
+- **FR-005**: Super admin puede desactivar y reactivar una cuenta, conservando la misma cuenta y su historial; no se ofrece eliminación. El Hub impide desactivar la última cuenta Super admin activa, incluso ante solicitudes simultáneas. Desactivar revoca sesiones y enlaces. Mientras no haya correo, la reactivación usa contraseña temporal distinta de la anterior y obliga a cambiarla antes de acceder.
 - **FR-006**: Una solicitud desde «Olvidó su contraseña» responde de forma neutral equivalente para cuentas existentes e inexistentes; solo se envía un enlace al correo registrado de una cuenta activa, nueva pendiente de establecer contraseña o pendiente de completar su reactivación. Una cuenta desactivada que no está en reactivación no recibe enlace.
 - **FR-007**: Los enlaces iniciales, de reactivación y de recuperación son aleatorios, seguros, de un uso, con vencimiento configurable en horas por ambiente, por defecto 24; una nueva solicitud invalida el enlace anterior de la misma cuenta.
 - **FR-008**: El establecimiento inicial, establecimiento por reactivación o restablecimiento mediante enlace requiere un enlace válido y vigente; su consumo y la actualización de la contraseña deben impedir usos concurrentes posteriores. El cambio con sesión activa se rige por FR-016.
@@ -96,7 +101,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 - **FR-016**: Una persona con sesión válida y cuenta activa puede cambiar únicamente su propia contraseña proporcionando la actual y una nueva que cumpla FR-010. Si la contraseña actual es incorrecta o la nueva es inválida, no se cambia la credencial ni se revocan sesiones; si tiene éxito, se aplica FR-011, incluida la sesión actual.
 - **FR-017**: Super admin puede consultar en parámetros generales el resultado y fecha del estado operativo de envío del ambiente, incluidos fallos y falta de configuración, sin exponer destinatarios, contraseñas, enlaces, tokens ni credenciales; la respuesta pública de recuperación permanece neutral.
 - **FR-018**: Super admin puede solicitar otro enlace para establecer la contraseña de una cuenta nueva o pendiente de completar su reactivación. La persona también puede solicitarlo desde «Olvidó su contraseña» conforme a FR-006. Cada nueva solicitud invalida el enlace anterior de la misma cuenta y envía el enlace al correo registrado.
-- **FR-019**: Super admin puede modificar el correo y el perfil principal de una cuenta existente conservando la misma cuenta y su historial. El nuevo correo debe cumplir FR-002 y FR-003, y el perfil debe ser uno de los dos definidos en FR-002. Las decisiones pendientes AUTH-01-P06 y AUTH-01-P07 bloquean la implementación de los comportamientos afectados hasta su resolución.
+- **FR-019**: Super admin puede modificar el correo y el perfil principal de una cuenta existente conservando la misma cuenta y su historial. El nuevo correo debe cumplir FR-002 y FR-003 y solo entra en vigor después de verificarse; al confirmarse se revocan las sesiones y enlaces vigentes de esa cuenta. El perfil debe ser uno de los dos definidos en FR-002. El Hub impide cambiar el perfil de la última cuenta Super admin activa, incluso cuando concurren solicitudes de desactivación o de cambio de perfil.
 
 ### Entidades clave
 
@@ -114,7 +119,7 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 |------|--------------------------|
 | Alcance y trazabilidad | AUTH-01 y criterios AC01–AC04; las decisiones posteriores del responsable sustituyen correo institucional y dependencia GOB-03. Buzones fuera del Hub. |
 | Datos y reglas | SEC-01–SEC-03; correo sin distinción de mayúsculas, un perfil y desactivación. El modelo anterior de roles y la eliminación de cuentas no prevalecen. |
-| Seguridad y privacidad | FR-001–FR-019; sesiones revocadas en el cambio autenticado y restablecimiento, enlace único, secretos cifrados y respuesta neutral. Sin límites de solicitudes por decisión expresa; AUTH-01-P06 y AUTH-01-P07 condicionan la edición de cuentas. |
+| Seguridad y privacidad | FR-001–FR-019; sesiones revocadas en el cambio autenticado y restablecimiento de contraseña y al confirmar un correo nuevo, enlace único, secretos cifrados y respuesta neutral. Sin límites de solicitudes por decisión expresa. |
 | Arquitectura y límites | Frontend Next.js consume API .NET; EF Core y SQL Server objetivo. API con autenticación propia; proveedor y modelo físico requieren validación. |
 | HubSpot, IA y efectos externos | Sin integración HubSpot ni IA; enviar enlaces al correo registrado es el efecto externo. El servicio y remitente se configuran por ambiente. |
 | Interfaz y accesibilidad | Formularios accesibles y responsivos según sistema visual; parámetros accesibles solo a Super admin, sin mostrar valores secretos guardados. |
@@ -131,11 +136,11 @@ Como Super admin quiero configurar los parámetros de correo y vigencia para hab
 | GOB-03 | No guarda relación con AUTH-01. | Responsable del proyecto | Resuelto el 2026-12-21; no es dependencia. |
 | D-08 | Remitente, servicio y credenciales configurables por Super admin y ambiente. | Responsable del proyecto | Resuelto funcionalmente; faltan valores reales y validar conectividad antes del envío real. |
 | P-12 | Desactivar usuarios, no eliminarlos. | Responsable del proyecto; Fundación Monge y TI para retención | Resuelto para cuentas. Pendientes plazos de retención de eventos y otros datos. |
-| P-15 | Pruebas y producción, secretos cifrados en BD, sin gestor corporativo. | Responsable del proyecto; TI para llaves y despliegue | Resuelto funcionalmente. Pendientes custodia, acceso, rotación y recuperación de llaves, topología y despliegue antes de secretos reales. |
+| P-15 | Pruebas y producción, secretos cifrados en BD, sin gestor corporativo; llave ofuscada en configuración de la aplicación por decisión del responsable. | Responsable del proyecto; TI para despliegue | La ofuscación no protege contra acceso al programa y su configuración; correo y secretos reales están diferidos. |
 | AUTH-01-P04 | Política de contraseña definida: 15–128 caracteres, mayúscula, minúscula y dígito. | Responsable del proyecto | Definida por recomendación solicitada; los requisitos de composición discrepan de NIST SP 800-63B-4. |
 | AUTH-01-P05 | Se incluye el cambio de contraseña desde sesión activa, verificando la contraseña actual. | Responsable del proyecto | Resuelto en esta conversación; FR-016 exige revocar todas las sesiones tras el cambio exitoso. |
-| AUTH-01-P06 | Definir si el nuevo correo debe verificarse antes de entrar en vigor y qué ocurre con las sesiones y enlaces vigentes al cambiarlo. | Responsable del proyecto y TI (propuestos) | Pendiente: afecta identidad, recuperación y posibles accesos; bloquea implementar el comportamiento de cambio de correo hasta contar con la decisión. |
-| AUTH-01-P07 | Definir si se permite cambiar el perfil de la última cuenta Super admin activa y, en su caso, cómo se garantiza la administración posterior. | Responsable del proyecto (propuesto) | Pendiente: afecta la continuidad administrativa; bloquea implementar ese cambio de perfil hasta contar con la decisión. |
+| AUTH-01-P06 | Verificar el correo nuevo antes de activarlo y revocar las sesiones y enlaces vigentes al confirmarlo. | Responsable del proyecto | Resuelto en esta conversación; conservar el correo anterior hasta la confirmación. |
+| AUTH-01-P07 | No permitir cambiar el perfil de la última cuenta Super admin activa. | Responsable del proyecto | Resuelto en esta conversación; preservar el invariante incluso ante operaciones simultáneas. |
 
 ## Criterios de éxito
 

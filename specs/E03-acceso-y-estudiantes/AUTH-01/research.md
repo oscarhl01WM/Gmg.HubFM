@@ -8,13 +8,15 @@
 
 **Razón**: Identity proporciona primitivas de gestión de usuarios, contraseñas y tokens; sus valores predeterminados no acreditan por sí solos todos los requisitos. La alternativa de seguridad desarrollada desde cero aumenta mantenimiento y riesgo. [Identity en ASP.NET Core 10](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity?view=aspnetcore-10.0), [configuración de Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-configuration?view=aspnetcore-10.0).
 
+El adaptador aislado de contraseñas utiliza `PasswordHasher<UserAccount>` de ASP.NET Core Identity, con sus parámetros predeterminados y señalización de hashes que requieren actualización. Esta elección no decide la persistencia, la sesión ni los contratos de autenticación pendientes de T007.
+
 ### Ciclo de vida y edición tras clarify
 
 **Decisión**: representar la reactivación pendiente como estado lógico sin acceso hasta establecer una contraseña nueva; autorizar reenvío por Super admin o desde recuperación pública con respuesta neutral. Rechazar de manera consistente la desactivación concurrente que dejaría cero Super admin activos; preservar identidad e historial al editar.
 
 **Razón**: son comportamientos acordados en FR-005–FR-008 y FR-018–FR-019. La comparación y la transición deben ser coherentes incluso con solicitudes simultáneas; una comprobación aislada en la interfaz no garantiza el resultado.
 
-**Alternativas consideradas**: restaurar acceso con contraseña previa o depender solo del botón del administrador se descartan por las aclaraciones aceptadas. El mecanismo físico de transacción y estado se decide junto con el proveedor y modelo aprobados. El cambio de correo permanece bloqueado por AUTH-01-P06 y el cambio de perfil del último Super admin por AUTH-01-P07; no se infiere confirmación de correo ni revocación adicional mientras estén pendientes.
+**Alternativas consideradas**: restaurar acceso con contraseña previa o depender solo del botón del administrador se descartan por las aclaraciones aceptadas. El mecanismo físico de transacción y estado se decide junto con el proveedor y modelo aprobados. El responsable resolvió AUTH-01-P06 verificando el correo nuevo antes de activarlo y revocando sesiones y enlaces al confirmarlo; AUTH-01-P07 impide cambiar el perfil del último Super admin activo.
 
 ## Política de contraseña
 
@@ -24,9 +26,11 @@
 
 ## Correo y secretos
 
-**Decisión**: adaptador de correo configurable por Super admin y ambiente; secretos cifrados en BD sin gestor corporativo. Mantener llaves fuera de la BD y código; P-15 debe definir custodia, permisos, rotación y recuperación antes de uso real.
+**Decisión actualizada**: el correo queda diferido. Los secretos futuros en BD se cifrarán sin gestor corporativo; el responsable indicó proveer la llave ofuscada en un archivo de configuración de la aplicación. La ofuscación no impide que quien accede a la aplicación y al archivo recupere la llave; este riesgo debe revisarse antes de activar secretos reales.
 
 **Alternativas**: proveedor fijo descartado por la parametrización pedida; gestor corporativo descartado por decisión del responsable. No seleccionar algoritmo ni mecanismo de llaves sin diseño y revisión de seguridad.
+
+El responsable confirmó que el buzón está en Microsoft 365 / Exchange Online. La dirección y contraseña por sí solas no establecen que el Hub pueda enviar: TI debe autorizar el método y las credenciales de aplicación o habilitación que correspondan. Microsoft recomienda autenticación moderna y anunció la desactivación gradual por defecto de SMTP AUTH con autenticación básica a partir de finales de enero de 2027. Permanecen pendientes la elección entre Microsoft Graph y SMTP con OAuth, los permisos y la custodia de llaves. [Microsoft: envío desde aplicaciones](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365), [calendario de SMTP AUTH](https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078).
 
 ## Solicitudes y sesiones
 

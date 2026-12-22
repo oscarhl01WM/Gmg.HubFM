@@ -1,12 +1,14 @@
 # Contrato semántico: usuarios, contraseñas y parámetros
 
+> **Contrato de la entrega sin correo:** autenticación de servidor con cookie `HttpOnly`, `Secure` y `SameSite=Strict`, que identifica una sesión persistida y revocable; la API comprueba cuenta, perfil, vencimiento y revocación en cada solicitud. El navegador no almacena contraseñas ni tokens en almacenamiento local. Las solicitudes mutables desde navegador requieren origen permitido, además de CORS explícito y HTTPS. El inicio de sesión recibe correo y contraseña y responde perfil y `mustChangePassword`, sin hash ni cookie en el cuerpo. `GET /api/v1/auth/session`, protegido por sesión válida, devuelve el correo de la propia cuenta autenticada, su perfil y `mustChangePassword`, sin credenciales. Cuando `mustChangePassword` está activo, la sesión solo autoriza consultar la propia sesión, cambiar su contraseña y cerrar sesión. El alta de Super admin recibe correo, perfil y contraseña temporal; nunca devuelve esta contraseña. Una cuenta activa o pendiente reserva su correo sin distinción de mayúsculas; una desactivada no lo reserva. Los endpoints y comportamientos de correo y verificación descritos más abajo quedan diferidos.
+
 **Estado**: Borrador para OpenAPI v1; rutas propuestas y estructura final sujetas a implementación. El acceso a operaciones protegidas usa autenticación y autorización propias del Hub.
 
 | Operación propuesta | Autorización | Comportamiento |
 |---------------------|--------------|----------------|
 | POST /api/v1/admin/users | Super admin | Recibe correo válido y un perfil; crea cuenta y envía enlace inicial. Rechaza duplicado sin distinguir mayúsculas. |
 | GET /api/v1/admin/users | Super admin | Consulta las cuentas necesarias para administrar sus datos y estado, sin devolver credenciales ni secretos. |
-| PATCH /api/v1/admin/users/{id} | Super admin | Propone modificar correo o perfil conservando cuenta e historial; cambio de correo bloqueado por AUTH-01-P06 y cambio del perfil de la última cuenta Super admin activa por AUTH-01-P07. Rechaza correo inválido o duplicado. |
+| PATCH /api/v1/admin/users/{id} | Super admin | Solicita modificar correo o perfil conservando cuenta e historial. El correo nuevo se verifica antes de activarse; al confirmarlo se revocan sesiones y enlaces vigentes. No permite cambiar el perfil de la última cuenta Super admin activa. Rechaza correo inválido o duplicado. |
 | POST /api/v1/admin/users/{id}/deactivation | Super admin | Desactiva la cuenta, conserva el registro y revoca sesiones y enlaces. No permite desactivar la última cuenta Super admin activa ni aun con solicitudes simultáneas. No existe eliminación. |
 | POST /api/v1/admin/users/{id}/reactivation | Super admin | Solicita reactivación de la misma cuenta, conserva historial y envía enlace al correo registrado; la cuenta no accede hasta establecer contraseña nueva. |
 | POST /api/v1/admin/users/{id}/password-link-requests | Super admin | Solicita otro enlace para cuenta nueva o pendiente de reactivación; invalida el anterior y envía al correo registrado. |

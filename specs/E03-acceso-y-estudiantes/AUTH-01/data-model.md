@@ -1,19 +1,20 @@
 # Modelo de datos: AUTH-01
 
-**Estado**: Lógico y provisional; no autoriza DDL, conexión ni migraciones.
+**Estado**: Modelo lógico autorizado para implementar lo necesario de AUTH-01 en SQL Server. Scripts y migraciones en `base-de-datos/`; las entidades de otras funcionalidades mantienen sus decisiones pendientes.
 
 ## Cuenta
 
 | Campo | Regla |
 |-------|-------|
 | Identificador | Identidad interna estable. |
-| Correo | Válido, cualquier dominio, unicidad comparando el correo completo sin distinguir mayúsculas. No se deducen equivalencias de alias ni dominios. Super admin puede modificarlo conservando cuenta e historial; comportamiento bloqueado hasta resolver AUTH-01-P06. |
-| Perfil | Exactamente uno: Super admin o Coordinación. El permiso individual es una autorización separada. Super admin puede modificarlo; el caso de la última cuenta Super admin activa está bloqueado por AUTH-01-P07. |
+| Correo | Válido, cualquier dominio, unicidad entre cuentas activas y pendientes comparando el correo completo sin distinguir mayúsculas. No se deducen equivalencias de alias ni dominios. El correo de una cuenta desactivada puede reutilizarse; su reactivación se rechaza si otra cuenta activa o pendiente lo usa. La verificación del cambio de correo queda diferida junto con el envío de correo. |
+| Perfil | Exactamente uno: Super admin o Coordinación. El permiso individual es una autorización separada. Super admin puede modificarlo salvo si dejaría sin perfil Super admin activo a la última cuenta que lo posee. |
 | Estado | Activa, desactivada, pendiente de establecer contraseña inicial o pendiente de completar reactivación; no se elimina. Desactivación revoca sesiones y enlaces; se impide desactivar la última cuenta Super admin activa incluso ante operaciones simultáneas. Una reactivación conserva cuenta e historial y no permite acceso hasta establecer contraseña nueva. |
 | Credencial | Hash adaptativo con sal y parámetros actuales; nunca contraseña en claro. |
-| Creación y actor | Fecha UTC y Super admin creador. |
+| Cambio obligatorio | Para una contraseña temporal asignada por Super admin, la persona solo puede cambiar su contraseña y cerrar sesión hasta completar el cambio. |
+| Creación y actor | Fecha UTC y Super admin creador para altas desde el Hub. La primera cuenta se aprovisiona mediante script controlado por TI y puede no tener actor de la aplicación; su auditoría operativa se definirá con el script. |
 
-El modelo borrador APP_USER/USER_ROLE era provisional. Su multiplicidad y supuesto tercer rol se sustituyen por estas reglas; el identificador CRM no es requisito de AUTH-01. La comparación de unicidad debe mantenerse ante altas simultáneas sin tratar como iguales dominios distintos.
+El modelo borrador APP_USER/USER_ROLE era provisional. Su multiplicidad y supuesto tercer rol se sustituyen por estas reglas; el identificador CRM no es requisito de AUTH-01. La comparación de unicidad debe mantenerse ante altas y reactivaciones simultáneas sin tratar como iguales dominios distintos.
 
 ## Enlace de contraseña
 
@@ -23,8 +24,8 @@ Asociado a una cuenta activa, una cuenta nueva pendiente de establecer su contra
 
 - La creación conserva la cuenta pendiente de establecer contraseña hasta que se consume un enlace válido. Una cuenta desactivada pasa a pendiente de reactivación al solicitarla Super admin; solo completa la reactivación y recupera acceso al establecer una contraseña nueva mediante enlace válido.
 - El historial y la identidad interna se conservan al desactivar, reactivar o editar una cuenta. Las sesiones y enlaces revocados al desactivar no vuelven a ser válidos al reactivar.
-- La desactivación que dejaría cero cuentas Super admin activas se rechaza de forma consistente ante solicitudes simultáneas. No se decide mediante esta regla qué ocurre al cambiar el perfil de la última cuenta: ese caso permanece bloqueado por AUTH-01-P07.
-- Los permisos efectivos deben corresponder al perfil vigente en cada operación; el mecanismo de actualización de sesiones lo define el diseño de identidad. Verificación del correo nuevo y tratamiento de enlaces y sesiones al cambiarlo permanecen pendientes en AUTH-01-P06.
+- La desactivación o el cambio de perfil que dejaría cero cuentas Super admin activas se rechaza de forma consistente ante solicitudes simultáneas, incluso si concurren ambas clases de operación.
+- Los permisos efectivos deben corresponder al perfil vigente en cada operación; el mecanismo de actualización de sesiones lo define el diseño de identidad. El nuevo correo se verifica antes de entrar en vigor; al confirmarlo se revocan sesiones y enlaces vigentes de la cuenta.
 
 ## Parámetros generales por ambiente
 
@@ -32,7 +33,7 @@ Asociado a una cuenta activa, una cuenta nueva pendiente de establecer su contra
 |-------|-------|
 | Ambiente | Pruebas o producción, parámetros independientes. |
 | Remitente y servicio | Configurables por Super admin. |
-| Credenciales | Secretos cifrados en BD; no leerlos en respuestas ni registros. La llave se custodia fuera del código y de la BD de secretos, según P-15 aún por definir. |
+| Credenciales | Secretos cifrados en BD; no leerlos en respuestas ni registros. El responsable indicó que la llave se proveerá ofuscada en un archivo de configuración de la aplicación. La ofuscación no protege frente a quien acceda a aplicación y archivo; el correo y la activación de estos secretos quedan diferidos. |
 | Vigencia del enlace | Número de horas positivo, por defecto 24 por ambiente. |
 
 ## Sesión y evento de seguridad
