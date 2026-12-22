@@ -1,4 +1,4 @@
-namespace Hub.Models.Identity;
+namespace Hub.Models.Enums;
 
 public enum UserRole
 {

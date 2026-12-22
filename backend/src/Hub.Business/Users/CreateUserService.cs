@@ -1,3 +1,4 @@
+using Hub.Models.Enums;
 using System.Net.Mail;
 using Hub.Business.Identity;
 using Hub.Models.Identity;

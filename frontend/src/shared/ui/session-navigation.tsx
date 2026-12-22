@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { apiRequest } from "@/app/login/session-client";
+import { apiRequest } from "@/utils/api-client";
 
 type Session = { email: string; role: string; mustChangePassword: boolean };
 

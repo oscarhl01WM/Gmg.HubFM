@@ -1,3 +1,4 @@
+using Hub.Models.Enums;
 using Hub.Models.Identity;
 using Xunit;
 

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { UsersPage } from "./users-page";
-import { apiRequest } from "../login/session-client";
+import { apiRequest } from "@/utils/api-client";
 
-jest.mock("../login/session-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/utils/api-client", () => ({ apiRequest: jest.fn() }));
 beforeEach(() => jest.clearAllMocks());
 
 it("does not display administration forms when the API rejects access", async () => {
@@ -19,8 +19,27 @@ it("creates a user with a temporary password through the API", async () => {
   const form = screen.getByRole("button", { name: "Crear usuario" }).closest("form");
   expect(form).toHaveAttribute("method", "post");
   expect(form).toHaveAttribute("action", "/users");
-  fireEvent.change(screen.getByLabelText("Contraseña temporal"), { target: { value: "Temporary secret 123" } });
+  expect(screen.getByLabelText("Contraseña temporal")).toHaveAttribute("minlength", "8");
+  fireEvent.change(screen.getByLabelText("Contraseña temporal"), { target: { value: "Abcdefg1" } });
   fireEvent.click(screen.getByRole("button", { name: "Crear usuario" }));
   await waitFor(() => expect(apiRequest).toHaveBeenCalledWith("/api/v1/admin/users", expect.objectContaining({ method: "POST" })));
   expect(await screen.findByText(/cuenta creada/i)).toBeInTheDocument();
+});
+
+it("reactivates an account with an eight-character temporary password", async () => {
+  const user = { id: "user-1", email: "person@example.test", role: "Coordination", status: "Deactivated", mustChangePassword: false };
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => [user] } as Response);
+  render(<UsersPage />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Reactivar" }));
+  const form = screen.getByRole("button", { name: "Confirmar reactivación" }).closest("form");
+  const password = form?.querySelector('input[name="temporaryPassword"]');
+  expect(password).toHaveAttribute("minlength", "8");
+  fireEvent.change(password!, { target: { value: "Abcdefg1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar reactivación" }));
+
+  await waitFor(() => expect(apiRequest).toHaveBeenCalledWith(
+    "/api/v1/admin/users/user-1/reactivation",
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ temporaryPassword: "Abcdefg1" }) }),
+  ));
 });

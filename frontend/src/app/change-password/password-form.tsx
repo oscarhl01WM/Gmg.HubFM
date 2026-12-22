@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiRequest } from "../login/session-client";
+import { apiRequest } from "@/utils/api-client";
 import { useClientReady } from "@/shared/ui/use-client-ready";
 
 export function ChangePasswordForm() {
@@ -21,9 +21,9 @@ export function ChangePasswordForm() {
     } catch { setMessage("No fue posible conectar con el servicio."); }
   }
   return <form className="hub-form" method="post" action="/change-password" onSubmit={submit}>
-    <p>La contraseña debe tener entre 15 y 128 caracteres e incluir mayúsculas, minúsculas y números. Al cambiarla, se cerrarán tus sesiones.</p>
+    <p>La contraseña debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. Al cambiarla, se cerrarán tus sesiones.</p>
     <label htmlFor="current-password">Contraseña actual</label><input id="current-password" name="currentPassword" type="password" autoComplete="current-password" required />
-    <label htmlFor="new-password">Nueva contraseña</label><input id="new-password" name="newPassword" type="password" autoComplete="new-password" minLength={15} maxLength={256} required />
+    <label htmlFor="new-password">Nueva contraseña</label><input id="new-password" name="newPassword" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
     <label htmlFor="confirm-password">Confirmar contraseña nueva</label><input id="confirm-password" name="confirm" type="password" autoComplete="new-password" required />
     {!ready && <p role="status">Preparando el formulario. Si no se activa, actualiza la página y comprueba que JavaScript esté habilitado.</p>}
     {message && <p className="form-error" role="alert">{message}</p>}

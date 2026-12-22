@@ -1,9 +1,9 @@
 <!--
 Sync Impact Report
-Version change: 2.0.0 → 3.0.0 (MAJOR: sustituye temporalmente el alta por enlace y acota la unicidad del correo)
-Modified principles: I, III y IV
-Added decisions: contraseña temporal con cambio obligatorio mientras se difiere el correo; unicidad de correo entre cuentas activas y pendientes; SQL Server y migraciones en base-de-datos; llave ofuscada en configuración con riesgo documentado
-Superseded decisions: alta exclusivamente por enlace, unicidad de correo entre todas las cuentas y custodia previamente prevista para la llave
+Version change: 3.0.0 → 3.1.0 (MINOR: amplía las longitudes de contraseña permitidas por decisión del responsable)
+Modified principles: III
+Added decisions: el mínimo de contraseña pasa de 15 a 8 caracteres; se conservan los demás requisitos
+Superseded decisions: mínimo de 15 caracteres para contraseñas
 Follow-up TODOs: definir retención de eventos y detalles de despliegue; reanudar recuperación cuando se defina el correo
 -->
 # Constitución del proyecto — Hub Fundación Monge
@@ -33,7 +33,7 @@ Follow-up TODOs: definir retención de eventos y detalles de despliegue; reanuda
 - La aplicación DEBE implementar autenticación propia por correo válido y contraseña, sin restricción de dominio. Mientras la integración de correo esté pendiente, Super admin asigna una contraseña temporal al crear una cuenta y la persona debe cambiarla antes de acceder al resto del Hub. El correo completo se compara sin distinguir mayúsculas de minúsculas; dominios diferentes identifican cuentas diferentes y no se aplica otra normalización o equivalencia entre direcciones. El correo es único entre cuentas activas y pendientes; se puede reutilizar el de una cuenta desactivada, que no podrá reactivarse mientras otra activa o pendiente lo use.
 - Los usuarios DEBEN poder desactivarse y no eliminarse. Una cuenta desactivada no puede iniciar ni mantener acceso. Cada cuenta tiene exactamente un perfil principal: Super admin o Coordinación; el permiso individual de edición transversal y las coberturas temporales son autorizaciones adicionales.
 - La recuperación por correo queda diferida; su pantalla será un placeholder con datos simulados. Cuando se implemente, los enlaces DEBEN ser aleatorios, seguros, de un solo uso y con vencimiento configurable por ambiente en horas, con 24 horas por defecto. Una nueva solicitud invalida el enlace anterior; su consumo también lo invalida. La respuesta de recuperación no revela si existe una cuenta. Por el momento no se aplican límites de solicitudes. Registrar eventos de seguridad sin contraseñas, enlaces, tokens ni credenciales.
-- Las contraseñas DEBEN tener entre 15 y 128 caracteres, al menos una mayúscula, una minúscula y un dígito; se permiten espacios y caracteres especiales sin exigirlos. Usar componentes de identidad mantenidos y almacenarlas exclusivamente mediante hash adaptativo con sal y parámetros actuales. Al cambiar o restablecer una contraseña se revocan todas las sesiones abiertas. Proteger sesiones, enlaces y comunicaciones con HTTPS, expiración y revocación, y medidas contra CSRF cuando apliquen.
+- Las contraseñas DEBEN tener entre 8 y 128 caracteres, al menos una mayúscula, una minúscula y un dígito; se permiten espacios y caracteres especiales sin exigirlos. Usar componentes de identidad mantenidos y almacenarlas exclusivamente mediante hash adaptativo con sal y parámetros actuales. Al cambiar o restablecer una contraseña se revocan todas las sesiones abiertas. Proteger sesiones, enlaces y comunicaciones con HTTPS, expiración y revocación, y medidas contra CSRF cuando apliquen.
 - Super admin podrá configurar por ambiente la dirección remitente, servicio, credenciales y vigencia de enlace cuando se habilite correo. Los secretos en la base de datos DEBEN estar cifrados; no habrá gestor corporativo. El responsable ha indicado que la llave se proveerá ofuscada en un archivo de configuración de la aplicación: la ofuscación no impide recuperar la llave a quien acceda a la aplicación y su configuración, por lo que esta decisión implica riesgo de seguridad. No incluir valores reales en código, repositorio, configuración versionada, respuestas, mensajes ni registros. La configuración real de correo queda diferida.
 - La API DEBE aplicar permisos por acción y registro, incluyendo vigencia, revocación e historial; ocultar controles no sustituye la autorización. Los negocios históricos permanecen en solo lectura conforme a las reglas vigentes.
 - Minimizar datos personales, restringir acceso por necesidad y proteger datos en tránsito y reposo según TI. No usar información real en pruebas sin autorización expresa. Los plazos de retención y el tratamiento de información sensible y eventos requieren definición de los responsables, conservando la prohibición de eliminar usuarios.
@@ -92,4 +92,4 @@ Esta constitución gobierna las especificaciones, planes, tareas e implementaci�
 
 Las revisiones de especificaciones, planes, tareas e implementación deben comprobar conformidad con los principios y controles aplicables. Las decisiones pendientes de negocio, seguridad, arquitectura o integración se resuelven con las personas responsables antes de implementar el comportamiento afectado o habilitar datos y efectos externos reales. Las excepciones se registran con su justificación, alcance, responsable e impacto.
 
-**Versión:** 3.0.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-21
+**Versión:** 3.1.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-22

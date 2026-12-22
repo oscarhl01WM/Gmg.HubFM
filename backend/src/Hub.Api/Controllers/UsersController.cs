@@ -1,3 +1,4 @@
+using Hub.Models.Enums;
 using System.Security.Claims;
 using Hub.Business.Identity;
 using Hub.Business.Users;

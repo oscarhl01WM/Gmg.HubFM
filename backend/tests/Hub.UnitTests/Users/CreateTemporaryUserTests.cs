@@ -1,3 +1,4 @@
+using Hub.Models.Enums;
 using Hub.Business.Identity;
 using Hub.Business.Users;
 using Hub.Models.Identity;

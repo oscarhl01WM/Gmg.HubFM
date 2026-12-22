@@ -1,3 +1,4 @@
+using Hub.Models.Enums;
 using Hub.Api.Observability;
 using Hub.Models.Identity;
 using Microsoft.Extensions.Logging;

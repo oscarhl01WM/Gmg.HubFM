@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiRequest } from "./session-client";
+import { apiRequest } from "@/utils/api-client";
 import { useClientReady } from "@/shared/ui/use-client-ready";
 
 export function LoginForm() {

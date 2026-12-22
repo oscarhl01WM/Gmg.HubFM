@@ -18,7 +18,7 @@ La API implementa identidad propia, sin control institucional adicional. ASP.NET
 - **Contratos**: OpenAPI versionado; [contrato semántico](contracts/usuarios-y-recuperacion.md) sujeto a diseño del mecanismo de sesión y del proveedor configurable.
 - **Seguridad**: comparación de correo sin distinción de mayúsculas; un perfil y autorización efectiva por operación; secretos cifrados en BD; sin integración con gestor corporativo; sin límite de solicitudes por ahora; sesiones revocadas al cambiar contraseña o desactivar cuenta. El correo nuevo se verifica antes de activarse y al confirmarlo se revocan sesiones y enlaces. La última cuenta Super admin activa no se desactiva ni cambia de perfil, incluso con solicitudes concurrentes.
 - **Ambientes**: pruebas y producción con parámetros independientes. Pendiente diseño de custodia, rotación y recuperación de llaves, topología y despliegue.
-- **Contraseña**: 15–128 caracteres, al menos una mayúscula, una minúscula y un dígito, sin exigir símbolos; permitir espacios y símbolos. El adaptador aislado usa `PasswordHasher<UserAccount>` de ASP.NET Core Identity para el hash; el mecanismo de sesiones sigue sujeto a T007. La composición responde a la solicitud del responsable y difiere de NIST SP 800-63B-4; ver [investigación](research.md).
+- **Contraseña**: 8–128 caracteres, al menos una mayúscula, una minúscula y un dígito, sin exigir símbolos; permitir espacios y símbolos. El adaptador aislado usa `PasswordHasher<UserAccount>` de ASP.NET Core Identity para el hash; el mecanismo de sesiones sigue sujeto a T007. El mínimo y la composición responden a la solicitud del responsable y difieren de NIST SP 800-63B-4; ver [investigación](research.md).
 
 ### Guías locales de Next.js revisadas
 

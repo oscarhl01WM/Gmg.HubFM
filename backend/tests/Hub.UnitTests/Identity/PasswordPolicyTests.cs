@@ -16,13 +16,13 @@ public sealed class PasswordPolicyTests
     [Fact]
     public void Validate_PasswordBelowMinimum_ReturnsTooShort()
     {
-        Assert.Contains(PasswordPolicyError.TooShort, PasswordPolicy.Validate("Abcdefghijklm1"));
+        Assert.Contains(PasswordPolicyError.TooShort, PasswordPolicy.Validate("Abcdef1"));
     }
 
     [Fact]
     public void Validate_PasswordAtMinimum_AcceptsPassword()
     {
-        Assert.Empty(PasswordPolicy.Validate("Abcdefghijklmn1"));
+        Assert.Empty(PasswordPolicy.Validate("Abcdefg1"));
     }
 
     [Fact]
@@ -59,9 +59,15 @@ public sealed class PasswordPolicyTests
     }
 
     [Fact]
+    public void Validate_UnicodePasswordBelowMinimum_ReturnsTooShort()
+    {
+        Assert.Contains(PasswordPolicyError.TooShort, PasswordPolicy.Validate("Aaaaa1😀"));
+    }
+
+    [Fact]
     public void Validate_UnicodeCharacters_CountsCharactersInsteadOfUtf16Units()
     {
-        var password = "A" + new string('a', 12) + "1😀";
+        var password = "A" + new string('a', 5) + "1😀";
 
         Assert.Empty(PasswordPolicy.Validate(password));
     }

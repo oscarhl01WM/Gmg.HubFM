@@ -20,9 +20,9 @@ El adaptador aislado de contraseñas utiliza `PasswordHasher<UserAccount>` de AS
 
 ## Política de contraseña
 
-**Propuesta**: 15–128 caracteres, al menos una mayúscula, una minúscula y un dígito; permitir espacios y símbolos, sin exigir símbolos. Al cambiar o recuperar se revocan las sesiones abiertas.
+**Decisión vigente**: 8–128 caracteres, al menos una mayúscula, una minúscula y un dígito; permitir espacios y símbolos, sin exigir símbolos. Al cambiar o recuperar se revocan las sesiones abiertas.
 
-**Razón y alternativa**: los 15 caracteres reflejan la guía NIST para autenticación de un factor y 128 permite frases largas. El responsable pidió considerar mayúsculas, minúsculas y números; se incorporan como requisitos propuestos. NIST SP 800-63B-4 recomienda no imponer reglas de composición, por lo que esta propuesta no se presenta como conforme a esa parte de NIST. La alternativa recomendada por NIST es priorizar longitud y bloquear contraseñas comunes o comprometidas sin exigir clases de caracteres. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), [OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
+**Razón y alternativa**: la recomendación inicial de 15 caracteres reflejaba la guía NIST para autenticación de un factor. El 2026-12-22, el responsable decidió reducir el mínimo a 8, manteniendo el máximo de 128 y las clases requeridas. La decisión difiere de NIST SP 800-63B-4 tanto en el mínimo para autenticación de un factor como en las reglas de composición. La alternativa recomendada por NIST es priorizar longitud y bloquear contraseñas comunes o comprometidas sin exigir clases de caracteres. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), [OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
 
 ## Correo y secretos
 

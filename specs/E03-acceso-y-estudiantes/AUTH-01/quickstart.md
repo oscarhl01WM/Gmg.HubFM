@@ -33,7 +33,7 @@ Los escenarios siguientes que mencionan enlaces, correo, cambio verificado de co
 4. Un enlace inicial o de recuperación válido cambia la contraseña una vez; vencido, consumido, alterado o sustituido se rechaza. Una segunda solicitud invalida el anterior; probar concurrencia con datos sintéticos.
 5. La recuperación responde igual para correos existentes e inexistentes. Ante fallo de envío, el administrador recibe estado operativo sin revelar cuentas públicamente.
 6. Verificar 24 horas por defecto y cambio de vigencia por ambiente; valores de pruebas no alteran producción.
-7. Probar contraseñas por debajo de 15 y por encima de 128 caracteres, ausencia de cada clase requerida y aceptación de espacios y símbolos. Un cambio o recuperación cierra todas las sesiones.
+7. Probar contraseñas por debajo de 8, exactamente 8 y por encima de 128 caracteres, ausencia de cada clase requerida y aceptación de espacios y símbolos. Un cambio o recuperación cierra todas las sesiones.
 8. Desactivar una cuenta y comprobar que no inicia ni mantiene acceso, sus enlaces dejan de funcionar y su registro permanece.
 9. Verificar que las credenciales almacenadas están cifradas, no se devuelven al consultar parámetros y no aparecen en registros.
 10. Con sesión activa, cambiar la contraseña propia usando la actual y una nueva válida; comprobar que todas las sesiones, incluida la actual, dejan de servir y se requiere iniciar sesión de nuevo. Repetir con contraseña actual incorrecta, nueva inválida, sesión ausente y cuenta desactivada: no cambia la credencial y en los dos casos de validación fallida no se revocan sesiones.

@@ -37,7 +37,7 @@ public static class PasswordPolicy
 
         var errors = new List<PasswordPolicyError>();
 
-        if (length < 15)
+        if (length < 8)
         {
             errors.Add(PasswordPolicyError.TooShort);
         }
