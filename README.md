@@ -29,7 +29,11 @@ npm ci
 npm run dev
 ```
 
-La interfaz local usa `http://localhost:3000`. La API abre HTTP en `http://localhost:5200` y HTTPS en `https://localhost:7200`, según `launchSettings.json`. En Development, Swagger UI está en `/swagger` y el endpoint de salud en `/api/v1/health`.
+Abre la interfaz en `https://localhost:3000`. La API abre HTTP en `http://localhost:5200` y HTTPS en `https://localhost:7200`, según `launchSettings.json`; la autenticación utiliza la dirección HTTPS. En Development, Swagger UI está en `/swagger` y el endpoint de salud en `/api/v1/health`.
+
+El primer arranque del frontend utiliza OpenSSL para generar un certificado autofirmado local, sin instalar una autoridad de certificación ni solicitar permisos de administrador. Los certificados y la clave privada se guardan en `frontend/certificates/local/`, carpeta excluida del repositorio. El navegador mostrará una advertencia: comprueba que la dirección sea exactamente `https://localhost:3000` y, si lo deseas, usa la opción avanzada para continuar. Esta excepción se aplica solo a tu entorno local.
+
+La API también usa un certificado de desarrollo. Si el navegador no confía en él, abre primero `https://localhost:7200` en otra pestaña y acepta la advertencia para esa dirección local antes de volver al frontend. También puedes confiar en el certificado de .NET mediante `dotnet dev-certs https --trust`, que puede solicitar permisos del sistema. No uses estos certificados locales en otros ambientes.
 
 Usa dos terminales: una para la API y otra para Next.js. No es necesario abrir soluciones desde una carpeta diferente ni copiar configuraciones entre proyectos.
 
@@ -46,6 +50,7 @@ Frontend, desde `frontend/`:
 ```bash
 npm run lint
 npm run test
+npm run test:dev-https
 npm run build
 ```
 
@@ -66,7 +71,7 @@ La dirección de dependencias del backend es `Api → Business/Repositories`, `R
 
 El modo de acceso propio por correo válido y contraseña está confirmado, sin restricción de dominio ni control institucional adicional de API. El cascarón no implementa cuentas ni endpoints de negocio; estos se incorporan como features, junto con autorización efectiva antes de exponer operaciones protegidas. No incluir secretos en archivos versionados. `frontend/.env.example` contiene solo configuración local no secreta.
 
-Entity Framework Core está definido como tecnología de acceso a datos. El proveedor, el modelo definitivo, la conexión y las migraciones siguen pendientes de aprobación; por eso el cascarón no configura persistencia ni contiene un `DbContext`. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. No se incluyen integraciones reales a HubSpot ni servicios de IA en la base.
+Entity Framework Core está definido como tecnología de acceso a datos y TI aprobó su proveedor para SQL Server. El modelo definitivo, la conexión y las migraciones siguen pendientes de aprobación; por eso el cascarón no configura persistencia ni contiene un `DbContext`. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. No se incluyen integraciones reales a HubSpot ni servicios de IA en la base.
 
 ## Trabajo por funcionalidades
 

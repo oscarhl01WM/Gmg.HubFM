@@ -1,4 +1,5 @@
 using Hub.Models.Identity;
+using Hub.Models.Students;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hub.Repositories.Persistence;
@@ -7,6 +8,8 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
 {
     public DbSet<UserAccount> Accounts => Set<UserAccount>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
+    public DbSet<StudentRecord> Students => Set<StudentRecord>();
+    public DbSet<StudentSyncRun> StudentSyncRuns => Set<StudentSyncRun>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,5 +29,17 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
         session.HasKey(x => x.Id);
         session.HasIndex(x => x.UserId);
         session.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        var student = modelBuilder.Entity<StudentRecord>();
+        student.ToTable("STUDENT");
+        student.HasKey(x => x.Id);
+        student.Property(x => x.HubspotDealId).HasMaxLength(450).UseCollation("Latin1_General_100_BIN2").IsRequired();
+        student.Property(x => x.HubspotContactId).HasMaxLength(450).UseCollation("Latin1_General_100_BIN2").IsRequired();
+        student.HasIndex(x => x.HubspotDealId).IsUnique().HasDatabaseName("UX_STUDENT_HubspotDealId");
+
+        var run = modelBuilder.Entity<StudentSyncRun>();
+        run.ToTable("STUDENT_SYNC_RUN");
+        run.HasKey(x => x.Id);
+        run.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.Restrict);
     }
 }

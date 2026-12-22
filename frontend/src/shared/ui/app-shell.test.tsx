@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { AppShell } from "@/shared/ui/app-shell";
+import { AppShell } from "@/shared/components/app-shell";
 import { apiRequest } from "@/shared/utils/api-client";
 
 let mockPathname = "/";
@@ -54,6 +54,16 @@ describe("AppShell", () => {
     render(<AppShell><h1>Inicio</h1></AppShell>);
     await screen.findByRole("button", { name: /person@example\.test/i });
     expect(screen.queryByRole("link", { name: "Usuarios" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Administración" })).not.toBeInTheDocument();
+  });
+
+  it("opens synchronization only for a signed-in Super admin", async () => {
+    jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ email: "person@example.test", role: "SuperAdmin", mustChangePassword: false }) } as Response);
+    render(<AppShell><h1>Inicio</h1></AppShell>);
+    const admin = await screen.findByRole("button", { name: "Administración" });
+    expect(admin).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(admin);
+    expect(screen.getByRole("link", { name: "Sincronización de datos" })).toHaveAttribute("href", "/admin/synchronization");
   });
 
   it("closes the authenticated session from the account disclosure", async () => {

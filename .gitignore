@@ -5,6 +5,7 @@ frontend/out/
 frontend/coverage/
 frontend/.turbo/
 frontend/.vercel/
+frontend/certificates/
 frontend/.env*
 !frontend/.env.example
 frontend/npm-debug.log*
