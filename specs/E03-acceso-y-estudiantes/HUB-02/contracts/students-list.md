@@ -45,6 +45,8 @@ La API no acepta un correo de usuario ni IDs de HubSpot desde la UI. Para resolv
 
 El identificador de `items` es local y opaco. Los datos visibles de lista provienen de `contact.firstname`, `contact.lastname`, `contact.cedula`, `deal.especialidad_tecnico` (con fallback a `deal.especialidad`) y `deal.coordinador_a_cargo`; el estado proviene de `deal.estado`. El correo y teléfono se exponen únicamente en el endpoint de ficha, desde `contact.email` y `contact.telefono_celular`. Solo se exponen los campos aprobados. `coordinationOptions` contiene etiquetas visibles distintas disponibles para el filtro, independientemente del estado seleccionado. `selectedCoordination` devuelve la etiqueta del filtro de coordinación efectivamente aplicado; es `null` cuando no hay filtro aplicado, como en la carga inicial de Super admin.
 
+Al consultar la lista, el servidor solicita al contacto únicamente `firstname`, `lastname` y `cedula`. La ficha solicita además `email` y `telefono_celular`. La lista sigue consultando los campos del negocio necesarios para estado, especialidad y coordinación, y los datos del propietario necesarios para presentar y aplicar la coordinación.
+
 La API aplica estado, coordinación y filtros de columna de forma conjunta antes de seleccionar la página. Cada filtro de texto compara solo su columna visible; los valores visibles que se agreguen en el futuro tendrán su propio filtro. Los marcadores visuales «No disponible» no son valores de origen para filtrar.
 
 ### Errores

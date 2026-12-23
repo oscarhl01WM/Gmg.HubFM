@@ -71,12 +71,18 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
         catch (Exception error) when (error is HttpRequestException or IOException) { throw Unavailable(); }
     }
 
-    public async Task<StudentProfile> ReadAsync(string hubspotDealId, string hubspotContactId,
-        CancellationToken cancellationToken)
+    public Task<StudentProfile> ReadDirectoryAsync(string hubspotDealId, string hubspotContactId,
+        CancellationToken cancellationToken) => ReadProfileAsync(hubspotDealId, hubspotContactId, false, cancellationToken);
+
+    public Task<StudentProfile> ReadAsync(string hubspotDealId, string hubspotContactId,
+        CancellationToken cancellationToken) => ReadProfileAsync(hubspotDealId, hubspotContactId, true, cancellationToken);
+
+    private async Task<StudentProfile> ReadProfileAsync(string hubspotDealId, string hubspotContactId,
+        bool includeContactDetails, CancellationToken cancellationToken)
     {
         try
         {
-            return await ReadCoreAsync(hubspotDealId, hubspotContactId, cancellationToken);
+            return await ReadCoreAsync(hubspotDealId, hubspotContactId, includeContactDetails, cancellationToken);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -89,11 +95,12 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
     }
 
     private async Task<StudentProfile> ReadCoreAsync(string hubspotDealId, string hubspotContactId,
-        CancellationToken cancellationToken)
+        bool includeContactDetails, CancellationToken cancellationToken)
     {
         var dealId = EscapeId(hubspotDealId);
         var contactId = EscapeId(hubspotContactId);
-        using var contact = await GetObjectAsync($"/crm/v3/objects/contacts/{contactId}?properties=firstname,lastname,cedula,email,telefono_celular", cancellationToken);
+        var contactFields = includeContactDetails ? "firstname,lastname,cedula,email,telefono_celular" : "firstname,lastname,cedula";
+        using var contact = await GetObjectAsync($"/crm/v3/objects/contacts/{contactId}?properties={contactFields}", cancellationToken);
         using var deal = await GetObjectAsync($"/crm/v3/objects/deals/{dealId}?properties=especialidad_tecnico,especialidad,coordinador_a_cargo", cancellationToken);
         VerifyId(contact.RootElement, hubspotContactId);
         VerifyId(deal.RootElement, hubspotDealId);
@@ -102,8 +109,8 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
         var firstName = ReadProperty(contactProperties, "firstname");
         var lastName = ReadProperty(contactProperties, "lastname");
         var identification = ReadProperty(contactProperties, "cedula");
-        var email = ReadProperty(contactProperties, "email");
-        var phone = ReadProperty(contactProperties, "telefono_celular");
+        var email = includeContactDetails ? ReadProperty(contactProperties, "email") : null;
+        var phone = includeContactDetails ? ReadProperty(contactProperties, "telefono_celular") : null;
         var specialty = ReadProperty(dealProperties, "especialidad_tecnico");
         if (string.IsNullOrWhiteSpace(specialty)) specialty = ReadProperty(dealProperties, "especialidad");
         var ownerId = ReadProperty(dealProperties, "coordinador_a_cargo");

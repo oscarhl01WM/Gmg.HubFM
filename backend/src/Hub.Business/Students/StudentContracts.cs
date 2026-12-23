@@ -41,6 +41,9 @@ public interface IStudentStateReader
 /// <summary>La autorización corresponde al caso de uso, no al proveedor de perfil.</summary>
 public interface IStudentProfileReader
 {
+    Task<StudentProfile> ReadDirectoryAsync(string hubspotDealId, string hubspotContactId,
+        CancellationToken cancellationToken);
+
     Task<StudentProfile> ReadAsync(string hubspotDealId, string hubspotContactId,
         CancellationToken cancellationToken);
 }

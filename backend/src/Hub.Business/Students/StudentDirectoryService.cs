@@ -76,7 +76,7 @@ public sealed class StudentDirectoryService(
             async (index, token) =>
             {
                 var reference = activeReferences[index];
-                var profile = await ReadProfileAsync(reference, token);
+                var profile = await profiles.ReadDirectoryAsync(reference.HubspotDealId, reference.HubspotContactId, token);
                 var currentState = currentStates[reference.HubspotDealId]!;
                 directory[index] = new(currentState, profile, ToDirectoryItem(reference.Id, profile), DisplayCoordination(profile));
             });

@@ -162,6 +162,8 @@ public sealed class StudentsControllerTests
         public Task<StudentProfile> ReadAsync(string hubspotDealId, string hubspotContactId, CancellationToken cancellationToken)
         { ProfileReads++; return Task.FromResult(Profiles.GetValueOrDefault(hubspotDealId) ?? new StudentProfile("Nombre", "Apellido", null,
                 null, null, null, null, null)); }
+        public Task<StudentProfile> ReadDirectoryAsync(string hubspotDealId, string hubspotContactId, CancellationToken cancellationToken) =>
+            ReadAsync(hubspotDealId, hubspotContactId, cancellationToken);
         public Task<StudentOwner?> FindByEmailAsync(string email, CancellationToken cancellationToken)
         {
             OwnerLookupEmails.Add(email);

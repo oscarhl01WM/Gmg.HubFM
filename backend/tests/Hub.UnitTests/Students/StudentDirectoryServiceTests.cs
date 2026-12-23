@@ -32,9 +32,12 @@ public sealed class StudentDirectoryServiceTests
         Assert.Equal("Coordinación", student.Coordination);
         Assert.Equal(1, result.Total);
         Assert.Equal(2, data.ProfileReads);
+        Assert.Equal(2, data.DirectoryReads);
         Assert.Equal(new[] { "Coordinación", "Otra coordinación" }, result.CoordinationOptions);
         Assert.Equal(role == UserRole.Coordination ? "Coordinación" : null, result.SelectedCoordination);
         Assert.NotNull(await CreateService(data).GetAsync(data.ActorId(role), graduated.Id, default));
+        Assert.Equal(3, data.ProfileReads);
+        Assert.Equal(2, data.DirectoryReads);
         Assert.Equal(role == UserRole.Coordination ? 1 : 0, data.OwnerLookupEmails.Count);
         Assert.Empty(data.Events);
     }
@@ -328,6 +331,7 @@ public sealed class StudentDirectoryServiceTests
         public List<string> OwnerLookupEmails { get; } = [];
         public int RepositoryReads { get; private set; }
         public int ProfileReads;
+        public int DirectoryReads;
         public bool FailReads { get; set; }
 
         public Task<IReadOnlyList<StudentReference>> ListAsync(CancellationToken cancellationToken)
@@ -353,6 +357,12 @@ public sealed class StudentDirectoryServiceTests
             Interlocked.Increment(ref ProfileReads);
             if (FailReads) throw new InvalidOperationException("error simulado");
             return Task.FromResult(Profiles.GetValueOrDefault(deal) ?? Profile("Nombre", "Apellido", "Coordinación", "owner-a"));
+        }
+
+        public Task<StudentProfile> ReadDirectoryAsync(string deal, string contact, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref DirectoryReads);
+            return ReadAsync(deal, contact, cancellationToken);
         }
 
         public Task<StudentOwner?> FindByEmailAsync(string email, CancellationToken cancellationToken)

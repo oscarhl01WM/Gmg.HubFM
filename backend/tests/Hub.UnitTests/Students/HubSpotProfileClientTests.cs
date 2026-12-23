@@ -8,6 +8,43 @@ namespace Hub.UnitTests.Students;
 public sealed class HubSpotProfileClientTests
 {
     [Fact]
+    public async Task DirectoryReadsOnlyTheContactFieldsNeededForTheList()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":\"Apellido\",\"cedula\":\"identidad-sintetica\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":\"Área\",\"coordinador_a_cargo\":null}}"),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+        });
+
+        var profile = await CreateClient(handler).ReadDirectoryAsync("deal-a", "contact-a", default);
+
+        Assert.Equal("Nombre", profile.FirstName);
+        Assert.Equal("Apellido", profile.LastName);
+        Assert.Equal("identidad-sintetica", profile.Identification);
+        Assert.Equal("Área", profile.Specialty);
+        Assert.Null(profile.Email);
+        Assert.Null(profile.Phone);
+        Assert.Contains(handler.Paths, path => Uri.UnescapeDataString(path) ==
+            "/crm/v3/objects/contacts/contact-a?properties=firstname,lastname,cedula");
+        Assert.Contains(handler.Paths, path => Uri.UnescapeDataString(path) ==
+            "/crm/v3/objects/deals/deal-a?properties=especialidad_tecnico,especialidad,coordinador_a_cargo");
+    }
+
+    [Fact]
+    public async Task DirectoryRejectsMissingRequiredContactProperty()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":\"Apellido\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}"),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadDirectoryAsync("deal-a", "contact-a", default));
+    }
+
+    [Fact]
     public async Task ReadsMappedFieldsAndOwnerIdWithoutExposingOtherFields()
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
