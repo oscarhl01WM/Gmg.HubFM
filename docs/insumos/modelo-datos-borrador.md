@@ -376,7 +376,7 @@ erDiagram
 
 ### Catálogo, criterios, resultados y campos especiales
 
-- **ACTIVITY_TYPE** se configura con nombre visible y nombre interno de HubSpot. El nombre interno es metadato obligatorio; el prototipo no lo usa para escribir en HubSpot.
+- **ACTIVITY_TYPE**, para TIP-01, se propone con columnas para nombre visible, nombre interno y tipo de dato de la propiedad principal de negocio de HubSpot, y JSON para las propiedades especiales. Se propone una reserva auxiliar transaccional para la unicidad de propiedades especiales vinculadas y control de concurrencia para el JSON. El diseño detallado y las decisiones pendientes están en `specs/E04-rutas-y-asignaciones/TIP-01/data-model.md`; todavía no implica un esquema aplicado ni escrituras en HubSpot.
 - Los criterios predeterminados se guardan en **ACTIVITY_TYPE_CRITERION**. Al configurar una actividad, sus criterios efectivos se copian a **ACTIVITY_CRITERION**. La copia conserva la configuración recibida aunque después cambie el predeterminado del tipo.
 - **CriteriaSource** indica si los criterios efectivos provienen de la configuración copiada del tipo o de una sobrescritura local. Una actividad sin criterios efectivos no se puede asignar.
 - Los códigos previstos incluyen nota mínima, aprobado/reprobado, asistencia y completitud de módulos. Todos los criterios efectivos se evalúan con AND.
@@ -384,7 +384,8 @@ erDiagram
 - **ACTIVITY_RESULT_REVISION** guarda cada registro o corrección. **ACTIVITY_RESULT_VALUE** conserva los valores de criterios y campos especiales de esa revisión. Aprobación y completitud se derivan de los criterios y valores vigentes, no se mantienen como estados editables duplicados.
 - Un valor requerido vacío es faltante, no aprobado. La actividad sigue pendiente si falta un dato necesario. Un curso se considera llevado cuando hay un dato explícito para su criterio de aprobación; una nota vacía no cuenta como curso llevado.
 - El porcentaje de fallos considera solo actividades con resultado registrado. Los datos faltantes no entran al numerador ni al denominador. Si no hay resultados, se muestra “Sin resultados”.
-- **ACTIVITY_FIELD_DEFINITION** permite campos especiales de multiselección, selección única, número o texto. Cada campo pertenece al tipo de actividad o a una actividad, nunca a ambos.
+- **ACTIVITY_FIELD_DEFINITION** representa conceptualmente campos especiales del tipo o de una actividad. Para TIP-01, la configuración del tipo se propone en JSON: los campos locales admiten texto o texto de varias líneas; los vinculados utilizan los tipos confirmados en TIP-01 y conservan sus opciones por valor interno con el booleano `hidden`. La configuración de campos propios de actividades y otros tipos de datos pertenece a funcionalidades posteriores.
+- Cada propiedad especial del tipo guarda si es requerida para completar una actividad. Una propiedad opcional vacía no cuenta como dato faltante al evaluar la completitud. La captura y evaluación son posteriores a TIP-01 y se distinguen de la obligatoriedad para sincronizar.
 - Los campos definidos en el tipo pueden guardar objeto y nombre interno de una propiedad existente de HubSpot, y marcarse como requeridos para sincronizar. No se crearán propiedades en HubSpot. Los campos locales definidos directamente en una actividad no se sincronizan.
 - **RequiredForSync** es distinto de un criterio de aprobación. Un campo requerido para sincronizar vacío no bloquea guardar el resultado local; se omite de los datos preparados y el envío futuro queda pendiente.
 - La propiedad especial Compañía se guarda como predeterminada en el tipo y puede tener una sobrescritura por actividad. No aparece como columna del catálogo.

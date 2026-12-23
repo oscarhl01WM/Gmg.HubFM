@@ -10,7 +10,7 @@ type Session = { email: string; role: string; mustChangePassword: boolean };
 export function SessionNavigation() {
   const [session, setSession] = useState<Session | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminOverride, setAdminOverride] = useState<{ pathname: string; open: boolean } | null>(null);
   const [error, setError] = useState("");
   const accountButton = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -52,6 +52,9 @@ export function SessionNavigation() {
 
   const usersActive = pathname === "/admin/users" || pathname.startsWith("/admin/users/");
   const studentsActive = pathname === "/shared/students" || pathname.startsWith("/shared/students/");
+  const activityTypesActive = pathname === "/admin/activity-types" || pathname.startsWith("/admin/activity-types/");
+  const synchronizationActive = pathname === "/admin/synchronization" || pathname.startsWith("/admin/synchronization/");
+  const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive;
   return <>
     <div className="nav-primary">
       <Link className="nav-link" href="/" aria-current={pathname === "/" ? "page" : undefined}>Inicio</Link>
@@ -59,15 +62,17 @@ export function SessionNavigation() {
         <Link className="nav-link" href="/shared/students" aria-current={studentsActive ? "page" : undefined}>Estudiantes</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
         <Link className="nav-link" href="/admin/users" aria-current={usersActive ? "page" : undefined}>Usuarios</Link>}
-      {session && !session.mustChangePassword && session.role === "SuperAdmin" && process.env.NODE_ENV !== "production" &&
+      {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
         <div className="nav-section">
           <button className="nav-link nav-toggle" type="button" aria-expanded={adminOpen} aria-controls={adminMenuId}
-            onClick={() => setAdminOpen(value => !value)}>
+            onClick={() => setAdminOverride({ pathname, open: !adminOpen })}>
             Administración <span aria-hidden="true">{adminOpen ? "−" : "+"}</span>
           </button>
           <div className="nav-submenu" id={adminMenuId} hidden={!adminOpen}>
+            <Link className="nav-link" href="/admin/activity-types"
+              aria-current={activityTypesActive ? "page" : undefined}>Tipos de actividad</Link>
             <Link className="nav-link" href="/admin/synchronization"
-              aria-current={pathname === "/admin/synchronization" ? "page" : undefined}>Sincronización de datos</Link>
+              aria-current={synchronizationActive ? "page" : undefined}>Sincronización de datos</Link>
           </div>
         </div>}
       {!session && <Link className="nav-link" href="/shared/login" aria-current={pathname === "/shared/login" ? "page" : undefined}>Iniciar sesión</Link>}

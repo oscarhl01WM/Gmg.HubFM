@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Net.Http.Headers;
 using Hub.Api.Observability;
+using Hub.Api.ActivityTypes;
 using Hub.Api.Development;
 using Hub.Api.Students;
 using Hub.Api.Sync;
 using Hub.Business.Sync;
+using Hub.Business.ActivityTypes;
 using Hub.Business.Authorization;
 using Hub.Business.Identity;
 using Hub.Business.PasswordRecovery;
@@ -13,6 +15,7 @@ using Hub.Business.Students;
 using Hub.Models.Identity;
 using Hub.Models.Enums;
 using Hub.Repositories.Identity;
+using Hub.Repositories.ActivityTypes;
 using Hub.Repositories.Persistence;
 using Hub.Repositories.Students;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -41,6 +44,18 @@ builder.Services.AddScoped<IStudentIdentityRepository>(services => services.GetR
 builder.Services.AddScoped<IStudentIdentityLookup>(services => services.GetRequiredService<StudentRepository>());
 builder.Services.AddScoped<IStudentDirectoryRepository>(services => services.GetRequiredService<StudentRepository>());
 builder.Services.AddScoped<SyncStudentIdentityService>();
+builder.Services.AddScoped<IActivityTypeRepository, ActivityTypeRepository>();
+builder.Services.AddScoped<CreateActivityTypeService>();
+builder.Services.AddScoped<ActivityTypeQueryService>();
+builder.Services.AddScoped<SynchronizeActivityTypesService>();
+builder.Services.AddHttpClient("HubSpotActivityProperties", (services, client) =>
+{
+    client.BaseAddress = new Uri("https://api.hubapi.com/");
+    var serviceKey = services.GetRequiredService<IConfiguration>()["HubSpot:ServiceKey"];
+    if (!string.IsNullOrWhiteSpace(serviceKey)) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+builder.Services.AddScoped<IActivityTypePropertyReader>(services => new HubSpotPropertyClient(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("HubSpotActivityProperties")));
 builder.Services.AddHttpClient("HubSpotProfiles", (services, client) =>
 {
     client.BaseAddress = new Uri("https://api.hubapi.com/");

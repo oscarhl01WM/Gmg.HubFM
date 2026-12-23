@@ -14,6 +14,8 @@
 
 El JSON representa la configuración persistida, no un contrato público que el navegador pueda alterar sin validación. Se mantienen nombres y valores originales para presentación. Las claves normalizadas deben compartir una regla determinista en todos los puntos de escritura, preservar acentos, no introducir equivalencias adicionales y compararse mediante una colación binaria explícita. Se deben probar los casos Unicode contra SQL Server; ajustar o bloquear la implementación si la equivalencia elegida no satisface la regla.
 
+Las claves normalizadas indexadas admiten hasta 450 unidades UTF-16, límite técnico seleccionado para el índice Unicode de SQL Server. El servicio rechaza de forma controlada los metadatos que excedan ese límite antes de persistirlos.
+
 ## SpecialProperty en JSON
 
 Cada elemento tiene identificador estable dentro del tipo, `name`, `propertyType`, `isLocal` e `isRequiredForCompletion`. `isRequiredForCompletion` es un booleano obligatorio indicado explícitamente por Super admin para cada propiedad local o vinculada; `true` indica que la propiedad es requerida para completar la actividad y `false` que es opcional. Su ausencia o un valor no booleano invalida la creación. La sincronización de metadatos conserva este valor local. Para `isLocal: false` conserva `internalName` de la propiedad de negocio y, si es de selección, una lista `options`; para `isLocal: true`, `internalName` no se solicita y `propertyType` es exclusivamente `text` o `textarea`. El origen no puede cambiar después de crearla. Los metadatos vinculados son de solo lectura en pantalla y se validan nuevamente al guardar.
@@ -26,21 +28,20 @@ Los tipos soportados para propiedades vinculadas usan el mapeo de [research.md](
 
 Una entidad interna de reserva contiene el nombre interno de la propiedad especial de HubSpot y `ActivityTypeId`, con FK y un índice único global sobre el identificador externo con comparación explícita. La tabla no sustituye el JSON ni incorpora propiedades locales. El repositorio mantiene las reservas y el JSON en una sola transacción; ante conflicto se revierte el guardado y se responde con un error de duplicado. Una misma propiedad no puede estar reservada por más de un tipo; también se rechaza su duplicación dentro del mismo tipo.
 
-Antes de implementar la unicidad de reservas, confirmar y documentar con una fuente verificable la comparación de nombres internos de propiedades de HubSpot, incluidas mayúsculas y minúsculas. Aplicar la misma regla en validación e índice SQL Server y cubrirla con pruebas; no sustituirla por reglas lingüísticas de nombre visible. Si no puede confirmarse, mantener bloqueada la implementación de esa unicidad hasta resolverla. Una migración futura que cambie el formato JSON deberá mantener la consistencia con el índice.
+Marco Gamboa confirmó mediante revisión manual que los nombres internos de las propiedades previstas para TIP-01 se identifican sin distinguir mayúsculas y minúsculas. La reserva compara una clave derivada del nombre canónico devuelto por HubSpot sin distinción de mayúsculas y sin introducir otras equivalencias; se conserva el valor original. Aplicar la misma regla en validación e índice SQL Server y verificar en una base sintética casos de mayúsculas, acentos, Unicode y diferencias que no sean solo de mayúsculas. Una migración futura que cambie el formato JSON deberá mantener la consistencia con el índice.
 
 ## Opción de propiedad especial
 
-Cada opción tiene `value` interno estable, `label` y `isActive`. Al recibir metadatos completos:
+Cada opción tiene `value` interno estable, `label` y booleano `hidden`. La sincronización procesa respuestas válidas sin exigir una garantía general de que la lista esté completa:
 
 | Estado previo | Estado en HubSpot | Resultado |
 |---------------|-------------------|-----------|
-| No existe | Presente y visible | Crear activa. |
-| No existe | Presente y oculta | Conservar inactiva. |
-| Existe | Mismo `value`, nombre cambiado | Actualizar `label` y estado según visibilidad. |
-| Existe | Ausente u oculta | Conservar inactiva. |
-| Inactiva | Reaparece visible | Reactivar. |
+| No existe | Presente | Crear con `label` y `hidden` recibidos. |
+| Existe | Mismo `value` | Actualizar `label` y `hidden` según la respuesta. |
+| Existe | Ausente | Conservar con `hidden: true`. |
+| Oculta | Reaparece | Aplicar el `hidden` recibido. |
 
-No se eliminan opciones por una respuesta fallida, incompleta o no confiable. Los valores se comparan como identificadores, no por etiqueta. El formato JSON debe versionarse o tener una lectura tolerante que preserve configuraciones futuras.
+No se modifican opciones por una respuesta fallida o estructuralmente inválida. La decisión del responsable acepta que una respuesta válida pero incompleta puede ocultar temporalmente opciones ausentes. Una lista explícita y vacía válida oculta las opciones anteriores sin eliminarlas. Los valores se comparan como identificadores, no por etiqueta. El formato JSON debe versionarse o tener una lectura tolerante que preserve configuraciones futuras.
 
 ## Resultado de sincronización
 

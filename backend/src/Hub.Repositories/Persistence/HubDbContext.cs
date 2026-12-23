@@ -1,4 +1,5 @@
 using Hub.Models.Identity;
+using Hub.Models.ActivityTypes;
 using Hub.Models.Students;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,9 +12,32 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
     public DbSet<StudentRecord> Students => Set<StudentRecord>();
     public DbSet<StudentSyncRun> StudentSyncRuns => Set<StudentSyncRun>();
+    public DbSet<ActivityType> ActivityTypes => Set<ActivityType>();
+    public DbSet<RemotePropertyReservation> RemotePropertyReservations => Set<RemotePropertyReservation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        var activityType = modelBuilder.Entity<ActivityType>();
+        activityType.ToTable("ACTIVITY_TYPE", table =>
+            table.HasCheckConstraint("CK_ACTIVITY_TYPE_SpecialProperties_Json", "ISJSON([SpecialProperties]) = 1"));
+        activityType.HasKey(x => x.Id);
+        activityType.Property(x => x.Name).IsRequired();
+        activityType.Property(x => x.InternalName).IsRequired();
+        activityType.Property(x => x.PropertyType).HasMaxLength(32).IsRequired();
+        activityType.Property(x => x.SpecialProperties).IsRequired();
+        activityType.Property(x => x.NormalizedName).HasMaxLength(450).UseCollation("Latin1_General_100_BIN2").IsRequired();
+        activityType.Property(x => x.NormalizedInternalName).HasMaxLength(450).UseCollation("Latin1_General_100_BIN2").IsRequired();
+        activityType.Property(x => x.Version).IsRowVersion();
+        activityType.HasIndex(x => x.NormalizedName).IsUnique().HasDatabaseName("UX_ACTIVITY_TYPE_NormalizedName");
+        activityType.HasIndex(x => x.NormalizedInternalName).IsUnique().HasDatabaseName("UX_ACTIVITY_TYPE_NormalizedInternalName");
+
+        var reservation = modelBuilder.Entity<RemotePropertyReservation>();
+        reservation.ToTable("REMOTE_PROPERTY_RESERVATION");
+        reservation.HasKey(x => x.NormalizedInternalName);
+        reservation.Property(x => x.NormalizedInternalName).HasMaxLength(450).UseCollation("Latin1_General_100_BIN2");
+        reservation.Property(x => x.InternalName).IsRequired();
+        reservation.HasOne<ActivityType>().WithMany().HasForeignKey(x => x.ActivityTypeId).OnDelete(DeleteBehavior.Restrict);
+
         var account = modelBuilder.Entity<UserAccount>();
         account.ToTable("APP_USER", table =>
         {

@@ -22,18 +22,143 @@ namespace Hub.Migrations.Migraciones
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Hub.Models.ActivityTypes.ActivityType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InternalName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NormalizedInternalName")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("PropertyType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("SpecialProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedInternalName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ACTIVITY_TYPE_NormalizedInternalName");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ACTIVITY_TYPE_NormalizedName");
+
+                    b.ToTable("ACTIVITY_TYPE", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ACTIVITY_TYPE_SpecialProperties_Json", "ISJSON([SpecialProperties]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Hub.Models.ActivityTypes.RemotePropertyReservation", b =>
+                {
+                    b.Property<string>("NormalizedInternalName")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("ActivityTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InternalName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("NormalizedInternalName");
+
+                    b.HasIndex("ActivityTypeId");
+
+                    b.ToTable("REMOTE_PROPERTY_RESERVATION", (string)null);
+                });
+
+            modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ActorAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AuthorizationBasis")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("TargetId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("TargetType")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorAccountId");
+
+                    b.HasIndex("OccurredAtUtc")
+                        .HasDatabaseName("IX_SECURITY_EVENT_OccurredAtUtc");
+
+                    b.HasIndex("TargetType", "TargetId")
+                        .HasDatabaseName("IX_SECURITY_EVENT_Target");
+
+                    b.ToTable("SECURITY_EVENT", (string)null);
+                });
+
             modelBuilder.Entity("Hub.Models.Identity.UserAccount", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("datetimeoffset");
-
                     b.Property<bool>("CanEditAcrossPortfolios")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uniqueidentifier");
@@ -72,52 +197,6 @@ namespace Hub.Migrations.Migraciones
                         });
                 });
 
-            modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ActorAccountId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Action")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("AuthorizationBasis")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("OccurredAtUtc")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("Outcome")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
-
-                    b.Property<string>("TargetId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("TargetType")
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ActorAccountId");
-
-                    b.HasIndex("OccurredAtUtc")
-                        .HasDatabaseName("IX_SECURITY_EVENT_OccurredAtUtc");
-
-                    b.HasIndex("TargetType", "TargetId")
-                        .HasDatabaseName("IX_SECURITY_EVENT_Target");
-
-                    b.ToTable("SECURITY_EVENT", (string)null);
-                });
-
             modelBuilder.Entity("Hub.Models.Identity.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -141,14 +220,6 @@ namespace Hub.Migrations.Migraciones
                     b.HasIndex("UserId");
 
                     b.ToTable("USER_SESSION", (string)null);
-                });
-
-            modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
-                {
-                    b.HasOne("Hub.Models.Identity.UserAccount", null)
-                        .WithMany()
-                        .HasForeignKey("ActorAccountId")
-                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Hub.Models.Students.StudentRecord", b =>
@@ -213,6 +284,23 @@ namespace Hub.Migrations.Migraciones
                     b.HasIndex("ActorId");
 
                     b.ToTable("STUDENT_SYNC_RUN", (string)null);
+                });
+
+            modelBuilder.Entity("Hub.Models.ActivityTypes.RemotePropertyReservation", b =>
+                {
+                    b.HasOne("Hub.Models.ActivityTypes.ActivityType", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
+                {
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ActorAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Hub.Models.Identity.UserSession", b =>

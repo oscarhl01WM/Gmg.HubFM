@@ -13,7 +13,7 @@ Respuesta `200`:
   "internalName": "centro_de_formacion",
   "name": "Centro de formación",
   "propertyType": "select",
-  "options": [{ "value": "centro_a", "label": "Centro A", "isActive": true }]
+  "options": [{ "value": "centro_a", "label": "Centro A", "hidden": false }]
 }
 ```
 

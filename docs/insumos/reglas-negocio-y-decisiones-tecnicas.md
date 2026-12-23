@@ -72,15 +72,15 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 ## 5. Tipos de actividad
 
-**TIP-01. Configuración del tipo.** Cada tipo se crea desde cero con solo un nombre visible y un nombre interno de HubSpot. No se selecciona otro tipo mediante un dropdown ni se muestra un segundo campo para el nombre interno. El nombre interno es obligatorio como dato de configuración, pero no habilita ni ejecuta escrituras reales desde el prototipo.
+**TIP-01. Configuración del tipo.** Por decisión posterior del responsable, Super admin busca una propiedad existente del objeto negocio de HubSpot por su nombre interno y crea el tipo con el nombre visible y el tipo de dato obtenidos en solo lectura. Los nombres visibles e internos de tipos son únicos sin distinguir mayúsculas y minúsculas ni espacios al inicio y al final. La propiedad principal no guarda sus opciones como opciones del tipo. El catálogo permite consultar los tipos existentes. No se crean propiedades ni se escribe en HubSpot. Esta decisión sustituye la configuración manual de nombre visible descrita por el prototipo. [Fuente: especificación `specs/E04-rutas-y-asignaciones/TIP-01/spec.md`, RF-001–RF-006 y RF-021].
 
 **TIP-02. Criterio predeterminado.** Un tipo puede definir criterios predeterminados. Una actividad hereda el criterio vigente al configurarse. Si cambia el criterio predeterminado del tipo, las actividades existentes conservan el valor anterior.
 
 **TIP-03. Sobrescritura.** Una actividad puede sobrescribir localmente los criterios heredados. Si no tiene ningún criterio efectivo, no se puede asignar.
 
-**TIP-04. Campos especiales.** Un tipo puede definir campos cuyo valor se registra al finalizar una actividad. Cada campo decide por separado si se vinculará a una propiedad existente de HubSpot para una posible sincronización futura. No se crean propiedades nuevas en HubSpot.
+**TIP-04. Campos especiales.** Un tipo puede incluir propiedades especiales locales o vinculadas a una propiedad existente de negocio en HubSpot. Las locales no requieren nombre interno y las vinculadas se consultan en HubSpot; una propiedad especial vinculada no puede pertenecer a más de un tipo. Su origen no cambia después de crearla. Los valores se capturarán en la funcionalidad de resultados y una posible escritura futura en HubSpot requiere decisiones y autorización adicionales. [Fuente: TIP-01, RF-007–RF-010].
 
-**TIP-05. Tipos de dato.** Los campos especiales pueden ser multiselección, selección única, número o texto libre. Se conservan por ahora las opciones actuales de los campos especiales.
+**TIP-05. Tipos de dato.** En TIP-01 las propiedades especiales locales admiten texto o texto de varias líneas; las vinculadas admiten multiselección, selección única, texto, texto de varias líneas y teléfono, según el mapeo de metadatos documentado. Por decisión del responsable, la sincronización conserva el campo `hidden` recibido para cada opción y marca `hidden: true` las opciones ausentes en una respuesta válida, sin eliminarlas. Una respuesta válida pero incompleta puede ocultar opciones existentes. Las clases de datos adicionales y la captura de valores son materia de funcionalidades posteriores. [Fuente: TIP-01, RF-004, RF-008–RF-011 y RF-014–RF-018].
 
 **TIP-06. Campos requeridos para sincronizar.** Cada campo especial puede marcarse como requerido cuando se configura para sincronización con HubSpot. Cuando una actividad finaliza, si el campo requerido está vacío, se excluye de los datos preparados para sincronizar y el registro permanece pendiente; no se bloquea el guardado local del resultado. Esta versión no hace escrituras reales a HubSpot.
 
