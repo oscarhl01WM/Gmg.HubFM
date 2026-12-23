@@ -27,17 +27,19 @@ Se codifica el segmento; opciones solo para propiedades de selección. Para uso 
 {
   "internalName": "programa_de_ingles",
   "specialProperties": [
-    { "isLocal": false, "internalName": "centro_de_formacion" },
-    { "isLocal": true, "name": "Observaciones", "propertyType": "textarea" }
+    { "isLocal": false, "internalName": "centro_de_formacion", "isRequiredForCompletion": true },
+    { "isLocal": true, "name": "Observaciones", "propertyType": "textarea", "isRequiredForCompletion": false }
   ]
 }
 ```
 
-El servidor vuelve a consultar HubSpot para la propiedad principal y cada propiedad vinculada, valida tipos, pertenencia y duplicados, y persiste en una transacción. No acepta etiquetas, tipo ni opciones suministrados por cliente como fuente para propiedades remotas. Responde `201` con representación y `Location`; `400` ante datos inválidos, `404` si no existe una propiedad, `409` por duplicados o reserva concurrente, `422` por tipo no soportado y `502`/`503` por fallos del proveedor. No guarda nada si falla la validación de creación.
+El servidor exige `isRequiredForCompletion` booleano explícito para cada propiedad especial local o vinculada. Vuelve a consultar HubSpot para la propiedad principal y cada propiedad vinculada, valida tipos, pertenencia y duplicados, y persiste en una transacción. No acepta etiquetas, tipo ni opciones suministrados por cliente como fuente para propiedades remotas; la obligatoriedad para completar es configuración local del Hub. Responde `201` con representación y `Location`; `400` ante datos inválidos o ausencia de `isRequiredForCompletion`, `404` si no existe una propiedad, `409` por duplicados o reserva concurrente, `422` por tipo no soportado y `502`/`503` por fallos del proveedor. No guarda nada si falla la validación de creación.
 
-## Consultar un tipo creado
+## Listar y consultar tipos creados
 
-`GET /activity-types/{id}` devuelve `200` con `id`, `name`, `internalName`, `propertyType` y `specialProperties`; `404` si no existe. Las propiedades remotas incluyen sus opciones y estado. No forma parte de esta feature editar o borrar tipos.
+`GET /activity-types` devuelve `200` con un arreglo de objetos que contienen `id`, `name`, `internalName` y `propertyType`. Si no hay tipos devuelve un arreglo vacío. La interfaz permite abrir el detalle de cada elemento mediante su identificador. Requiere sesión válida y rol `SuperAdmin`.
+
+`GET /activity-types/{id}` devuelve `200` con `id`, `name`, `internalName`, `propertyType` y `specialProperties`; cada propiedad especial incluye `isRequiredForCompletion`. Devuelve `404` si no existe. Las propiedades remotas incluyen sus opciones y estado. No forma parte de esta feature editar o borrar tipos.
 
 ## Sincronizar tipos
 

@@ -6,6 +6,8 @@
 
 Crear el catálogo de tipos de actividad a partir de propiedades de negocio existentes en HubSpot, con propiedades especiales locales o vinculadas, persistencia y sincronización manual independiente. La API autenticada consulta metadatos y persiste la configuración; el navegador nunca accede directamente a HubSpot. Esta entrega no crea actividades, no registra resultados y no escribe en HubSpot.
 
+Cada propiedad especial guarda si será requerida para completar una actividad. La captura de valores y la evaluación de completitud se implementarán en la funcionalidad de resultados; la sincronización de metadatos conserva esta decisión local.
+
 El diseño de esta fase se detalla en [research.md](research.md), [data-model.md](data-model.md), [contracts/api.md](contracts/api.md) y [quickstart.md](quickstart.md). Son contratos propuestos para implementar y revisar, no endpoints ya disponibles.
 
 ## Contexto técnico
@@ -40,13 +42,15 @@ El diseño de esta fase se detalla en [research.md](research.md), [data-model.md
 | TIP-01 / alcance | El responsable acotó la historia histórica a creación, modelo y sincronización; RUT-01 no es dependencia previa. | Responsable del producto | Actualizar documentos antiguos para evitar contradicciones. | El diseño puede continuar. | Decisión ya tomada. | Resuelto; alineación documental en implementación. |
 | TIP-02–TIP-03 / spec | Herencia, asignaciones y evaluación de criterios quedan para sus tareas. | Responsable del producto | No diseñar ni activar esos flujos en TIP-01. | Modelo de tipos y regla 0–100 para futura configuración. | Tareas posteriores. | Diferido. |
 | AMBIENTES / HUB-01 | La página y endpoints de sincronización de estudiantes son Development-only en el código actual. | TI y responsable del producto | No habilitar el worker de estudiantes fuera de desarrollo. | Implementar TIP-01 sin depender de dicho worker. | Decisión y diseño de alojamiento de HUB-01 en tarea futura. | Diferido; no bloquea TIP-01 con acceso autorizado. |
+| IDENTIDAD-CRM / spec | Confirmar la comparación de nombres internos remotos con evidencia, incluidas mayúsculas y minúsculas. | Administración de HubSpot y equipo técnico | Bloquea implementar la unicidad de reservas remotas y el índice correspondiente. | Componentes que no dependan de esa regla. | Documentar la regla y pruebas aplicables. | Pendiente. |
+| OPCIONES-CRM / spec | Confirmar las señales de opciones externas y de integridad de listas. | Administración de HubSpot y equipo técnico | Bloquea aceptar listas de opciones como completas sin evidencia. | Otros tipos y pruebas con dobles. | Documentar señales y comportamiento ante integridad no comprobable. | Pendiente. |
 
 ## Diseño y secuencia
 
 1. **Contrato y seguridad**: acordar [contracts/api.md](contracts/api.md), mantener cookie, validación de origen y autorización SuperAdmin por operación; no confiar en los campos de solo lectura del navegador.
 2. **Metadatos HubSpot**: definir puerto en Business y adaptador en API, consultar por nombre interno, validar `type` + `fieldType` y la integridad de opciones; clasificar 404, fallo de permisos, límites, indisponibilidad y datos inválidos. Mantener límite de reintentos y evitar registrar credenciales.
 3. **Modelo y persistencia**: agregar entidad y configuración EF, columnas normalizadas y restricción única, JSON, índice auxiliar de propiedades remotas y control de concurrencia. Generar una migración EF con designer y snapshot y el siguiente SQL idempotente disponible; revisar equivalencia con [flujo de base de datos](../../../base-de-datos/README.md).
-4. **Crear tipo**: recibir nombres internos y propiedades locales, volver a leer metadatos en servidor, validar tipos y duplicados, y guardar tipo y reservas de nombres remotos en una transacción. El cliente no envía etiquetas ni opciones como autoridad.
+4. **Crear y consultar tipos**: recibir nombres internos, propiedades locales y la indicación explícita de obligatoriedad para completar por cada propiedad especial; volver a leer metadatos en servidor, validar tipos y duplicados, y guardar tipo y reservas de nombres remotos en una transacción. El cliente no envía etiquetas ni opciones como autoridad. Ofrecer a Super admin una lista de tipos y acceso al detalle para volver a consultar su configuración.
 5. **Sincronizar tipos**: leer metadatos por propiedad fuera de transacciones, validar respuesta completa y aplicar cada actualización en transacción corta, con control de concurrencia. Mantener éxitos cuando otra propiedad falle; informar resultados por propiedad. No sobreescribir JSON a partir de una copia obsoleta.
 6. **Interfaz**: crear formulario administrativo, búsqueda y propiedades especiales. Adaptar la página de sincronización a pestañas independientes; mantener la vista previa y la operación de estudiantes solo donde ya están habilitadas. Mostrar estados y errores sin datos sensibles.
 7. **Validar y documentar**: pruebas unitarias relevantes y comandos de [quickstart.md](quickstart.md); alinear reglas y modelo conceptual con el alcance confirmado, preservando las tareas futuras.

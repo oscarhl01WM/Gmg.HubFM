@@ -37,10 +37,11 @@ Seguir [base-de-datos/README.md](../../../base-de-datos/README.md) para generar 
 ## Recorridos funcionales
 
 1. Como SuperAdmin, buscar una propiedad principal de negocio admitida y crear un tipo; comprobar nombre y tipo de solo lectura, persistencia y ausencia de opciones principales.
-2. Crear una propiedad local `text` o `textarea` sin nombre interno y una vinculada de selección; comprobar opciones y origen persistidos. Verificar que otro rol recibe `403` en la API.
+   Volver al catálogo, encontrar el tipo en la lista y abrir su detalle; comprobar también el estado de lista vacía y la autorización del listado.
+2. Crear una propiedad local `text` o `textarea` sin nombre interno y una vinculada de selección; indicar explícitamente si cada una es requerida u opcional para completar y comprobar opciones, origen y obligatoriedad persistidos. Verificar rechazo de la selección ausente o inválida y que otro rol recibe `403` en la API.
 3. Probar propiedad inexistente, tipo no soportado, duplicados equivalentes por mayúsculas y espacios y uso repetido de una propiedad especial remota; comprobar mensajes y ausencia de guardados parciales de creación.
 4. Simular opciones añadidas, renombradas, ocultas, ausentes y visibles de nuevo; verificar identidad por valor, estados y resultado.
-5. Simular que una propiedad falla y otra se actualiza; verificar que la fallida conserva sus opciones y el resumen identifica el fallo. Repetir la ejecución y comprobar que no se duplican opciones.
+5. Simular que una propiedad falla y otra se actualiza; verificar que la fallida conserva sus opciones, que ninguna propiedad pierde su configuración de obligatoriedad y que el resumen identifica el fallo. Repetir la ejecución y comprobar que no se duplican opciones.
 6. Simular un cambio de tipo y una respuesta incompleta de HubSpot; comprobar que no se destruye la configuración previa. Validar conflicto de nombres tras renombrar.
 7. Comprobar pestañas y botones independientes, navegación con teclado, foco visible y presentación en móvil y escritorio. La vista previa y el proceso de estudiantes permanecen restringidos a Development.
 

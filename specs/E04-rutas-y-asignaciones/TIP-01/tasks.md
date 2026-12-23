@@ -13,6 +13,8 @@
 - [ ] T001 Revisar y coordinar el contrato de búsqueda, creación, consulta, sincronización, permisos y errores de `specs/E04-rutas-y-asignaciones/TIP-01/contracts/api.md` antes de repartir cambios en componentes compartidos.
 - [ ] T002 [P] Revisar las guías instaladas pertinentes para rutas y componentes en `frontend/node_modules/next/dist/docs/` y las instrucciones de `frontend/AGENTS.md` antes de modificar el frontend.
 - [ ] T003 [P] Revisar `base-de-datos/README.md`, los archivos de `base-de-datos/Migraciones/` y el último script para preparar una migración nueva y su SQL idempotente sin modificar archivos históricos.
+- [ ] T049 Confirmar con administración de HubSpot y documentar con fuente verificable la comparación de nombres internos remotos, incluidas mayúsculas y minúsculas, para IDENTIDAD-CRM; definir casos de prueba para validación e índice SQL Server.
+- [ ] T050 Confirmar y documentar con evidencia las señales que detectan opciones externas y permiten establecer si una lista está completa para OPCIONES-CRM; definir casos de prueba para lista vacía completa y respuesta de integridad indeterminada.
 
 ## Fase 2: Fundamentos compartidos
 
@@ -21,16 +23,16 @@
 ### Pruebas unitarias
 
 - [ ] T004 [P] Crear pruebas para normalización y unicidad de nombres, conservación de acentos, espacios extremos y casos Unicode en `backend/tests/Hub.UnitTests/ActivityTypes/ActivityTypeNameTests.cs`, usando [data-model.md](data-model.md): `ActivityType.Name`, `ActivityType.InternalName` y `ActivityType.Claves normalizadas`.
-- [ ] T005 [P] Crear pruebas de lectura de metadatos, mapeo `type`/`fieldType`, opciones ocultas, respuesta incompleta, 404, permisos, 429/5xx y cancelación en `backend/tests/Hub.UnitTests/ActivityTypes/HubSpotPropertyClientTests.cs` según `specs/E04-rutas-y-asignaciones/TIP-01/research.md`.
+- [ ] T005 [P] Crear pruebas de lectura de metadatos, mapeo `type`/`fieldType`, opciones ocultas, respuesta incompleta, 404, permisos, 429/5xx y cancelación en `backend/tests/Hub.UnitTests/ActivityTypes/HubSpotPropertyClientTests.cs` según `specs/E04-rutas-y-asignaciones/TIP-01/research.md`; cubrir con las señales documentadas en T050 una lista vacía completa y una respuesta de integridad indeterminada.
 - [ ] T006 [P] Crear pruebas de persistencia y concurrencia simulada para reservas remotas, atomicidad con JSON y detección de versiones obsoletas en `backend/tests/Hub.UnitTests/ActivityTypes/ActivityTypeRepositoryTests.cs`, con las reglas de [data-model.md](data-model.md): `ActivityType.SpecialProperties`, `ActivityType.Versión de concurrencia` e `Índice auxiliar de propiedades remotas.ActivityTypeId`.
 
 ### Implementación
 
 - [ ] T007 Crear el modelo en `backend/src/Hub.Models/ActivityTypes/ActivityType.cs` con los campos y restricciones de [data-model.md](data-model.md): `ActivityType.Id`, `ActivityType.Name`, `ActivityType.InternalName`, `ActivityType.PropertyType`, `ActivityType.SpecialProperties`, `ActivityType.Claves normalizadas` y `ActivityType.Versión de concurrencia`.
-- [ ] T008 Crear los modelos JSON en `backend/src/Hub.Models/ActivityTypes/SpecialProperty.cs` y `backend/src/Hub.Models/ActivityTypes/ActivityOption.cs`, conforme a [data-model.md](data-model.md): `SpecialProperty.identificador estable`, `SpecialProperty.name`, `SpecialProperty.propertyType`, `SpecialProperty.isLocal`, `SpecialProperty.internalName`, `SpecialProperty.options`, `Opción de propiedad especial.value`, `Opción de propiedad especial.label` y `Opción de propiedad especial.isActive`.
+- [ ] T008 Crear los modelos JSON en `backend/src/Hub.Models/ActivityTypes/SpecialProperty.cs` y `backend/src/Hub.Models/ActivityTypes/ActivityOption.cs`, conforme a [data-model.md](data-model.md): `SpecialProperty.identificador estable`, `SpecialProperty.name`, `SpecialProperty.propertyType`, `SpecialProperty.isLocal`, `SpecialProperty.isRequiredForCompletion`, `SpecialProperty.internalName`, `SpecialProperty.options`, `Opción de propiedad especial.value`, `Opción de propiedad especial.label` y `Opción de propiedad especial.isActive`.
 - [ ] T009 Crear la reserva de nombres remotos en `backend/src/Hub.Models/ActivityTypes/RemotePropertyReservation.cs` conforme a [data-model.md](data-model.md): `Índice auxiliar de propiedades remotas.nombre interno` e `Índice auxiliar de propiedades remotas.ActivityTypeId`.
-- [ ] T010 Definir los puertos de lectura de metadatos y persistencia, y los DTOs internos en `backend/src/Hub.Business/ActivityTypes/ActivityTypeContracts.cs`, siguiendo `specs/E04-rutas-y-asignaciones/TIP-01/contracts/api.md`.
-- [ ] T011 Implementar el cliente de metadatos de negocios, el mapeo documentado y el manejo seguro de respuestas y reintentos en `backend/src/Hub.Api/ActivityTypes/HubSpotPropertyClient.cs`; no imprimir ni devolver la credencial.
+- [ ] T010 Definir los puertos de lectura de metadatos y persistencia, y los DTOs internos en `backend/src/Hub.Business/ActivityTypes/ActivityTypeContracts.cs`, siguiendo `specs/E04-rutas-y-asignaciones/TIP-01/contracts/api.md`. El DTO de entrada debe distinguir un `isRequiredForCompletion` omitido de `false` hasta completar la validación.
+- [ ] T011 Implementar el cliente de metadatos de negocios, el mapeo documentado y el manejo seguro de respuestas y reintentos en `backend/src/Hub.Api/ActivityTypes/HubSpotPropertyClient.cs`; aplicar las señales documentadas en T050 y no imprimir ni devolver la credencial.
 - [ ] T012 Configurar entidades, JSON, índices únicos, colación explícita, FK y control de concurrencia en `backend/src/Hub.Repositories/Persistence/HubDbContext.cs`, aplicando [data-model.md](data-model.md): `ActivityType.Name`, `ActivityType.InternalName`, `ActivityType.PropertyType`, `ActivityType.SpecialProperties`, `ActivityType.Claves normalizadas`, `ActivityType.Versión de concurrencia` e `Índice auxiliar de propiedades remotas.nombre interno`.
 - [ ] T013 Implementar persistencia atómica de tipo y reservas, lectura y detección de conflictos en `backend/src/Hub.Repositories/ActivityTypes/ActivityTypeRepository.cs`, conforme a [data-model.md](data-model.md): `ActivityType.SpecialProperties`, `ActivityType.Versión de concurrencia`, `Índice auxiliar de propiedades remotas.nombre interno` e `Índice auxiliar de propiedades remotas.ActivityTypeId`.
 - [ ] T014 Generar la migración EF en `base-de-datos/Migraciones/`, su archivo designer y `base-de-datos/Migraciones/HubDbContextModelSnapshot.cs` para el esquema definido en T012, sin alterar migraciones existentes.
@@ -59,6 +61,9 @@
 - [ ] T023 [P] [US1] Crear el cliente autenticado y los tipos de respuesta en `frontend/src/app/admin/activity-types/activity-types-client.ts`, usando el contrato de `specs/E04-rutas-y-asignaciones/TIP-01/contracts/api.md`.
 - [ ] T024 [US1] Crear la ruta y formulario en `frontend/src/app/admin/activity-types/page.tsx`, `frontend/src/app/admin/activity-types/activity-type-form.tsx` y `frontend/src/app/admin/activity-types/activity-type-form.module.css`, con búsqueda, estado de carga, errores y datos remotos de solo lectura.
 - [ ] T025 [US1] Agregar la entrada de tipos y pruebas de visibilidad por sesión en `frontend/src/shared/components/session-navigation/session-navigation.tsx` y `frontend/src/shared/components/session-navigation/session-navigation.test.tsx`; adaptar el menú actualmente oculto en producción para que SuperAdmin pueda acceder a TIP-01 sin habilitar el proceso de estudiantes fuera de Development.
+- [ ] T051 [US1] Probar el listado y su autorización, incluida una lista vacía, en `backend/tests/Hub.UnitTests/ActivityTypes/ActivityTypesControllerTests.cs`, coordinando el archivo con T018.
+- [ ] T052 [US1] Implementar la consulta y el listado autorizado de tipos en el repositorio, servicio y `backend/src/Hub.Api/Controllers/ActivityTypesController.cs` según `specs/E04-rutas-y-asignaciones/TIP-01/contracts/api.md`.
+- [ ] T053 [US1] Implementar la lista, estado vacío y navegación al detalle de un tipo creado en `frontend/src/app/admin/activity-types/`, con pruebas de esos recorridos.
 
 **Punto de control**: US1 puede demostrarse sin propiedades especiales ni sincronización de tipos.
 
@@ -70,15 +75,16 @@
 
 ### Pruebas unitarias
 
-- [ ] T026 [P] [US2] Cubrir propiedades locales y remotas, tipos admitidos, ausencia de `internalName` local, revalidación, origen inmutable y duplicados remotos en `backend/tests/Hub.UnitTests/ActivityTypes/SpecialPropertyTests.cs`.
-- [ ] T027 [P] [US2] Cubrir agregar campos locales o remotos, búsqueda, opciones de solo lectura, errores y restricciones de origen en `frontend/src/app/admin/activity-types/special-properties-form.test.tsx`.
+- [ ] T026 [P] [US2] Cubrir propiedades locales y remotas, tipos admitidos, ausencia de `internalName` local, revalidación, origen inmutable, duplicados remotos y valores booleanos explícitos, ausentes o inválidos de obligatoriedad para completar en `backend/tests/Hub.UnitTests/ActivityTypes/SpecialPropertyTests.cs`.
+- [ ] T027 [P] [US2] Cubrir agregar campos locales o remotos, selección explícita de obligatoriedad para completar, búsqueda, opciones de solo lectura, errores y restricciones de origen en `frontend/src/app/admin/activity-types/special-properties-form.test.tsx`.
+- [ ] T054 [US2] Probar la deserialización y validación de `POST /activity-types` en `backend/tests/Hub.UnitTests/ActivityTypes/ActivityTypesControllerTests.cs`. Para propiedades locales y vinculadas, comprobar que `isRequiredForCompletion: true` y `false` se aceptan y conservan, y que omitirlo, enviar `null` o un valor no booleano se rechaza sin guardar el tipo. Cubrir mediante pruebas unitarias tanto la deserialización y el estado de validación como el componente de ASP.NET Core que transforma los errores de entrada en una respuesta `400`, usando contextos sintéticos y dependencias aisladas. Registrar que estas pruebas no verifican el recorrido HTTP completo. Coordinar el archivo con T018 y T051.
 
 ### Implementación
 
-- [ ] T028 [US2] Extender `backend/src/Hub.Business/ActivityTypes/CreateActivityTypeService.cs` para validar y guardar propiedades locales y metadatos remotos sin confiar en el cliente, según [data-model.md](data-model.md): `SpecialProperty.name`, `SpecialProperty.propertyType`, `SpecialProperty.isLocal`, `SpecialProperty.internalName` y `SpecialProperty.options`.
+- [ ] T028 [US2] Extender `backend/src/Hub.Business/ActivityTypes/CreateActivityTypeService.cs` para validar y guardar propiedades locales y metadatos remotos sin confiar en el cliente, según [data-model.md](data-model.md): `SpecialProperty.name`, `SpecialProperty.propertyType`, `SpecialProperty.isLocal`, `SpecialProperty.isRequiredForCompletion`, `SpecialProperty.internalName` y `SpecialProperty.options`.
 - [ ] T029 [US2] Integrar la reserva única de propiedades vinculadas y el guardado sin cambios parciales ante conflicto en `backend/src/Hub.Repositories/ActivityTypes/ActivityTypeRepository.cs`, conforme a [data-model.md](data-model.md): `Índice auxiliar de propiedades remotas.nombre interno` e `Índice auxiliar de propiedades remotas.ActivityTypeId`.
-- [ ] T030 [US2] Extender los DTOs y la consulta en `backend/src/Hub.Api/Controllers/ActivityTypesController.cs` para devolver la configuración y opciones de propiedades especiales de acuerdo con [data-model.md](data-model.md): `SpecialProperty.identificador estable`, `SpecialProperty.name`, `SpecialProperty.propertyType`, `SpecialProperty.isLocal`, `SpecialProperty.internalName`, `SpecialProperty.options`, `Opción de propiedad especial.value`, `Opción de propiedad especial.label` y `Opción de propiedad especial.isActive`.
-- [ ] T031 [US2] Implementar el editor previo al guardado en `frontend/src/app/admin/activity-types/special-properties-form.tsx` y conectarlo en `frontend/src/app/admin/activity-types/activity-type-form.tsx`, distinguiendo propiedades locales y búsquedas en HubSpot.
+- [ ] T030 [US2] Extender los DTOs y la consulta en `backend/src/Hub.Api/Controllers/ActivityTypesController.cs` para devolver la configuración y opciones de propiedades especiales de acuerdo con [data-model.md](data-model.md): `SpecialProperty.identificador estable`, `SpecialProperty.name`, `SpecialProperty.propertyType`, `SpecialProperty.isLocal`, `SpecialProperty.isRequiredForCompletion`, `SpecialProperty.internalName`, `SpecialProperty.options`, `Opción de propiedad especial.value`, `Opción de propiedad especial.label` y `Opción de propiedad especial.isActive`.
+- [ ] T031 [US2] Implementar el editor previo al guardado en `frontend/src/app/admin/activity-types/special-properties-form.tsx` y conectarlo en `frontend/src/app/admin/activity-types/activity-type-form.tsx`, distinguiendo propiedades locales y búsquedas en HubSpot y solicitando para cada una si es requerida u opcional para completar la actividad.
 
 **Punto de control**: US2 se verifica sobre el tipo creado por US1; no requiere implementar actividades ni registro de valores de teléfono.
 
@@ -91,14 +97,14 @@
 ### Pruebas unitarias
 
 - [ ] T032 [P] [US3] Cubrir reconciliación por valor interno, etiquetas, opciones ocultas y ausentes, reactivación, respuestas incompletas e idempotencia en `backend/tests/Hub.UnitTests/ActivityTypes/ReconcileOptionsTests.cs`.
-- [ ] T033 [P] [US3] Cubrir fallos parciales, cambio de tipo, conflicto de nombre, concurrencia y conteos de todos los estados en `backend/tests/Hub.UnitTests/ActivityTypes/SynchronizeActivityTypesTests.cs`.
+- [ ] T033 [P] [US3] Cubrir fallos parciales, cambio de tipo, conflicto de nombre, concurrencia, conservación de la obligatoriedad para completar y conteos de todos los estados en `backend/tests/Hub.UnitTests/ActivityTypes/SynchronizeActivityTypesTests.cs`.
 - [ ] T034 [P] [US3] Cubrir autorización, errores sanitizados y contrato del resultado en `backend/tests/Hub.UnitTests/ActivityTypes/ActivityTypeSynchronizationsControllerTests.cs`.
 - [ ] T035 [P] [US3] Cubrir pestañas, botones independientes, resumen y acceso por ambiente en `frontend/src/app/admin/synchronization/activity-type-synchronization.test.tsx`.
 
 ### Implementación
 
 - [ ] T036 [US3] Implementar la reconciliación sin eliminar historial en `backend/src/Hub.Business/ActivityTypes/ReconcileOptions.cs`, conforme a [data-model.md](data-model.md): `Opción de propiedad especial.value`, `Opción de propiedad especial.label` y `Opción de propiedad especial.isActive`.
-- [ ] T037 [US3] Implementar el servicio de sincronización en `backend/src/Hub.Business/ActivityTypes/SynchronizeActivityTypesService.cs`, con lectura fuera de transacción, actualizaciones por propiedad, reintentos acotados y resultado de [data-model.md](data-model.md): `Resultado de sincronización.status`, `Resultado de sincronización.total`, `Resultado de sincronización.updated`, `Resultado de sincronización.unchanged`, `Resultado de sincronización.failed` y `Resultado de sincronización.errors`.
+- [ ] T037 [US3] Implementar el servicio de sincronización en `backend/src/Hub.Business/ActivityTypes/SynchronizeActivityTypesService.cs`, con lectura fuera de transacción, actualizaciones por propiedad, reintentos acotados, conservación de [data-model.md](data-model.md): `SpecialProperty.isRequiredForCompletion`, y resultado de [data-model.md](data-model.md): `Resultado de sincronización.status`, `Resultado de sincronización.total`, `Resultado de sincronización.updated`, `Resultado de sincronización.unchanged`, `Resultado de sincronización.failed` y `Resultado de sincronización.errors`.
 - [ ] T038 [US3] Agregar las operaciones de actualización con control de versión y transacción corta en `backend/src/Hub.Repositories/ActivityTypes/ActivityTypeRepository.cs`, siguiendo [data-model.md](data-model.md): `ActivityType.Name`, `ActivityType.SpecialProperties` y `ActivityType.Versión de concurrencia`.
 - [ ] T039 [US3] Crear `backend/src/Hub.Api/Controllers/ActivityTypeSynchronizationsController.cs` y registrar el servicio en `backend/src/Hub.Api/Program.cs`, siguiendo `specs/E04-rutas-y-asignaciones/TIP-01/contracts/api.md` y sin invocar el worker de estudiantes.
 - [ ] T040 [P] [US3] Implementar el cliente de sincronización de tipos y sus pruebas de respuesta en `frontend/src/app/admin/synchronization/activity-type-synchronization-client.ts` y `frontend/src/app/admin/synchronization/activity-type-synchronization-client.test.ts`.
@@ -118,10 +124,12 @@
 
 ## Dependencias y orden
 
-- **Fase 1 → fase 2 → US1 → US2 → US3 → cierre.** US2 extiende la creación de US1; US3 necesita tipos existentes y, para probar opciones, propiedades especiales de US2. Se pueden usar dobles o datos preparados para validar por separado los casos de US3, pero no se considera completa sin sus dependencias.
+- **Fase 1 → fase 2 → US1 → US2 → US3 → cierre.** Las confirmaciones T049 y T050 bloquean únicamente el trabajo afectado que se indica abajo; los componentes independientes pueden avanzar. US2 extiende la creación de US1; US3 necesita tipos existentes y, para probar opciones, propiedades especiales de US2. Se pueden usar dobles o datos preparados para validar por separado los casos de US3, pero no se considera completa sin sus dependencias.
+- T049 precede a la implementación de la unicidad de reservas en T009, T012 y T013; si la regla no se confirma, el trabajo afectado permanece bloqueado. T050 precede a los casos de T005 y al comportamiento de T011 que acepta listas de opciones como completas; mientras tanto pueden avanzar los componentes independientes.
 - T007–T010 preceden a la configuración y persistencia; T012 precede a T014 y T015. No generar SQL antes de revisar la migración.
 - T010 precede a T011 y T013; T016 registra los componentes disponibles. T020–T022 preceden a la integración final de T024.
 - T028 precede a T029–T031; T036 precede a T037, y T037–T039 preceden a la integración de T041. T040 puede desarrollarse en paralelo con backend usando el contrato acordado.
+- T018, T051 y T054 se coordinan por compartir archivo; T052 precede a la integración final de T053.
 - T042 y T043 pueden prepararse en paralelo tras confirmar el diseño. T044 precede al registro de resultados de T045–T048 para evitar ediciones simultáneas de `quickstart.md`.
 - `Program.cs`, `HubDbContext.cs`, `ActivityTypeRepository.cs`, `ActivityTypesController.cs`, navegación compartida y `quickstart.md` se modifican secuencialmente o con un responsable coordinador; no asignar el mismo archivo a varias tareas paralelas.
 

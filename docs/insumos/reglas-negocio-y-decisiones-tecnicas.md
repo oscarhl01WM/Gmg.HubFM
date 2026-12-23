@@ -86,6 +86,8 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **TIP-07. Compañía en el tipo.** El tipo puede definir el nombre interno de HubSpot para Compañía. La actividad puede sobrescribir ese nombre para sí misma.
 
+**TIP-08. Propiedad requerida para completar.** Por decisión del responsable en TIP-01, cada propiedad especial local o vinculada indica al configurarse si es requerida para completar una actividad. Una propiedad opcional puede quedar sin valor y su ausencia no cuenta como dato faltante al evaluar la completitud. TIP-01 conserva la configuración; la evaluación se implementará en la funcionalidad de resultados. Esta decisión no define la obligatoriedad para sincronizar de TIP-06 ni resuelve por sí sola la relación entre completitud y aprobación de P-03.
+
 ## 6. Asignar estudiantes
 
 **ASI-01. Lista de negocios.** La selección masiva muestra los negocios en una tabla con un checkbox por fila y una opción “Seleccionar todo” para los resultados filtrados. No se muestra el botón “Seleccionar todos los resultados”.

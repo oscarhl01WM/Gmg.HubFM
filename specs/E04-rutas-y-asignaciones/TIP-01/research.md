@@ -21,12 +21,15 @@ La [guía de propiedades](https://developers.hubspot.com/docs/api-reference/lega
 
 `radio` se trata como selección única porque esa es su semántica documentada; la presentación en el Hub no requiere copiar el control visual de HubSpot. Otros pares, incluidos booleanos, cálculos y números, producen error de tipo no soportado en este alcance. Una propiedad de opciones externas o una respuesta incompleta que no permita afirmar que la lista está completa produce error y conserva los datos anteriores; una lista explícitamente completa y vacía se procesa como tal. No se interpreta ausencia de `options` como lista vacía.
 
+**Pendiente OPCIONES-CRM**: documentar con evidencia las señales de la respuesta que permiten detectar opciones externas y establecer si el conjunto recibido está completo. Solo una respuesta cuya integridad pueda establecerse permite desactivar opciones ausentes. Si no puede establecerse, conservar las opciones anteriores e informar un error para esa propiedad. La validación incluye una lista vacía verificablemente completa y una respuesta cuya integridad no pueda determinarse.
+
 ## Unicidad y almacenamiento
 
 - **Decisión**: columnas para los tres campos solicitados, JSON para la configuración de propiedades especiales y una tabla índice auxiliar transaccional para los nombres internos remotos de dichas propiedades. Índices únicos en las claves de nombres de tipos y en la reserva auxiliar.
 - **Motivo**: comprobar un arreglo JSON mediante una consulta previa no evita que dos solicitudes concurrentes asignen la misma propiedad a tipos distintos.
 - **Alternativa**: normalizar todas las propiedades especiales como filas y descartar el JSON. Se rechaza porque el responsable solicitó JSON para esa configuración.
 - **Comparación**: se conservan los valores originales y se usan claves normalizadas explícitas y una comparación binaria, con reglas compartidas y pruebas para espacios, mayúsculas, acentos y Unicode. No suponer que la colación predeterminada de SQL Server equivale a la regla de negocio.
+- **Pendiente IDENTIDAD-CRM**: confirmar con evidencia la comparación de identificadores de propiedades remotas, incluidas mayúsculas y minúsculas, antes de implementar la unicidad de sus reservas; aplicar la misma regla en la validación y el índice.
 
 ## Actualización parcial y concurrencia
 

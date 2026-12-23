@@ -19,6 +19,7 @@ Como Super admin, quiero buscar una propiedad de negocio por su nombre interno y
 2. **Dado** un nombre interno inexistente o un tipo no admitido, **cuando** se realiza la búsqueda, **entonces** se informa el motivo y no se permite crear el tipo con esa propiedad.
 3. **Dado** un nombre visible o interno ya utilizado, **cuando** se intenta crear otro tipo con un nombre equivalente al ignorar mayúsculas, minúsculas y espacios iniciales y finales, **entonces** se rechaza la creación y se explica el duplicado.
 4. **Dado** que la propiedad principal admite opciones, **cuando** se crea el tipo, **entonces** sus opciones no se guardan como opciones del tipo: corresponden a futuras actividades fuera de este alcance.
+5. **Dado** un tipo creado, **cuando** Super admin vuelve al catálogo, **entonces** puede encontrarlo en la lista y abrir su configuración.
 
 ### Historia 2 — Configurar propiedades especiales (P1)
 
@@ -32,6 +33,8 @@ Como Super admin, quiero agregar propiedades especiales locales o vinculadas a H
 2. **Dado** que se agrega una propiedad vinculada, **cuando** se busca su nombre interno y se encuentra una propiedad admitida de negocio, **entonces** se muestran su nombre, tipo y opciones aplicables en solo lectura.
 3. **Dado** que una propiedad especial de HubSpot ya pertenece a otro tipo, **cuando** se intenta volver a utilizar, **entonces** se rechaza y se informa el conflicto.
 4. **Dado** que ya se creó una propiedad especial, **cuando** se consulta su configuración, **entonces** no se puede cambiar entre local y vinculada a HubSpot.
+5. **Dado** que se agrega una propiedad especial local o vinculada, **cuando** se configura, **entonces** Super admin indica si será requerida para completar la actividad y puede consultar la selección guardada.
+6. **Dado** que una propiedad especial es opcional, **cuando** una funcionalidad futura evalúe si la actividad está completa, **entonces** la ausencia de valor en esa propiedad no impedirá completarla ni se considerará un dato faltante para esa evaluación.
 
 ### Historia 3 — Sincronizar propiedades y revisar resultados (P2)
 
@@ -80,6 +83,8 @@ Como Super admin, quiero actualizar desde HubSpot la información de las propied
 - **RF-018**: Si la consulta de una propiedad falla, sus opciones anteriores permanecen sin cambios; las demás propiedades consultadas correctamente pueden actualizarse y se identifican las fallidas.
 - **RF-019**: El resultado debe distinguir completada, completada con errores y fallida cuando no se pudo procesar ninguna propiedad; muestra cantidades de propiedades actualizadas y con error y detalle de cada fallo. Si no hay propiedades que procesar, se indica explícitamente.
 - **RF-020**: El diseño debe seguir el sistema visual del Hub, ser usable con teclado, comunicar estados sin depender exclusivamente del color y funcionar en móvil, tableta y escritorio.
+- **RF-021**: Solo Super admin autenticado puede listar los tipos creados y consultar su configuración; la autorización se verifica en el servidor. La lista permite abrir el detalle de cada tipo y comunica cuando está vacía.
+- **RF-022**: Al crear cada propiedad especial local o vinculada, Super admin debe indicar explícitamente si es requerida para completar la actividad. El sistema guarda y devuelve esa configuración; la sincronización de metadatos no la modifica. Una propiedad requerida sin valor impide considerar completa la actividad. Si es opcional, su valor puede quedar vacío y su ausencia no se considera para determinar si la actividad está completa. La captura y evaluación de resultados se implementarán en la funcionalidad correspondiente.
 
 ### Entidades principales
 
@@ -108,7 +113,10 @@ Como Super admin, quiero actualizar desde HubSpot la información de las propied
 |-------------|----------------------|-------------|---------|-----------------------------------------------|---------------------|
 | TIP-01 / backlog y reglas TIP-01, TIP-04–TIP-05 | El backlog propone dependencia de RUT-01 y configuración manual más amplia; el responsable definió búsqueda en HubSpot, propiedades locales limitadas y que RUT-01 no es dependencia previa. | Responsable del producto | Alcance de esta feature. | Sin bloqueo para esta especificación; alinear insumos durante la feature. | Resuelto en la conversación; decisiones recogidas en RF-002–RF-010 y las suposiciones de esta especificación. |
 | TIP-02–TIP-03 y backlog TIP-01 | Herencia y sobrescritura de criterios, asignabilidad y evaluación de actividades exceden el alcance de creación y modelo acordado. | Responsable del producto | Actividades y asignaciones posteriores. | No implementar esos comportamientos aquí; puede avanzar el modelo de tipos. | Diferido a sus tareas correspondientes. |
+| TIP-01 / decisión del responsable | Cada propiedad especial indica si es requerida para completar la actividad; una propiedad opcional vacía no afecta esa evaluación. | Responsable del producto | Configuración del tipo y evaluación futura de actividades. | Guardar la configuración en TIP-01; aplicar la evaluación al implementar resultados y completitud. | Confirmado en la conversación; no define requisitos para sincronización con HubSpot. |
 | ACCESO-CRM / constitución, integración | Validar para cada ambiente permisos reales de lectura de propiedades de negocio y condiciones institucionales de acceso. | TI y administración de HubSpot | Uso de datos y acceso reales. | Pruebas simuladas y diseño pueden avanzar; validar antes de habilitar acceso real en cada ambiente. | Pendiente de validación por ambiente; no asumir permisos adicionales. |
+| IDENTIDAD-CRM / propiedades especiales | Confirmar con fuente verificable cómo se comparan los nombres internos de las propiedades de HubSpot, incluidas mayúsculas y minúsculas. | Administración de HubSpot y equipo técnico | Unicidad de reservas remotas y su índice. | Bloquea implementar esa unicidad; pueden avanzar componentes independientes. | Pendiente de confirmar y documentar la regla y su evidencia. |
+| OPCIONES-CRM / metadatos | Confirmar qué señales permiten detectar opciones externas y establecer que una lista está completa. | Administración de HubSpot y equipo técnico | Creación y sincronización seguras de propiedades de selección. | Bloquea aceptar como completa una lista cuya integridad no pueda establecerse; pueden avanzar otros tipos y pruebas con dobles. | Pendiente de confirmar y documentar las señales y su evidencia. |
 
 ## Criterios de éxito
 
