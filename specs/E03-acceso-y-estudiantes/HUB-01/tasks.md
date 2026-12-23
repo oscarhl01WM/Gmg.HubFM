@@ -2,6 +2,8 @@
 
 **Actualización arquitectónica:** la decisión posterior sustituye las tareas históricas que describen el worker como lector CRM o proceso hijo. El código y pruebas de lectura y elegibilidad se trasladaron al backend. El disparador programado y autenticación por credencial de servicio están pendientes; véanse [contrato](contracts/api-y-worker.md) y [guía](quickstart.md). Las tareas anteriores se conservan como trazabilidad histórica, no describen el estado actual.
 
+**Cliente temporal:** el worker implementa la llamada a la API con sesión de Super admin exclusivo. La configuración de la cuenta, validación funcional, programación y futura credencial de servicio siguen pendientes; no se crea una cuenta ni se habilitan endpoints adicionales en este cambio.
+
 **Cierre histórico:** el 2026-12-22 la persona responsable dio por cerrada HUB-01 después de confirmar la sincronización manual local y observar la lista con datos de HubSpot. Las casillas pendientes se conservan como trabajo o validación diferidos; no se marcan como completadas ni se asignan a una tarea futura específica sin decisión adicional. Este cierre no autoriza producción.
 
 **Pendientes diferidos:**

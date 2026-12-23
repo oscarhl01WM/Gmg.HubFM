@@ -13,22 +13,37 @@ Los endpoints de inicio y estado siguen disponibles solo en Development. La API 
 
 Desde `backend/`: `dotnet restore Hub.sln`, `dotnet build Hub.sln --no-restore -m:1` y `dotnet test Hub.sln`. Desde `worker/`: `dotnet restore Hub.SyncWorker.sln`, `dotnet build Hub.SyncWorker.sln --no-restore -m:1` y `dotnet test Hub.SyncWorker.sln`. Desde `frontend/`: `npm run lint`, `npm run test` y `npm run build`.
 
-## Pendiente para que el worker funcione al 100 %
+## Worker: ejecución manual con cuenta exclusiva
+
+El ejecutable del worker inicia sesión con una cuenta Super admin exclusiva, solicita una sincronización y trata de cerrar la sesión. Es una solución temporal: esa cuenta tiene todos los permisos de Super admin. La programación diaria y la identidad de servicio de permisos limitados permanecen pendientes.
+
+Configurar las siguientes variables en el entorno del proceso, mediante el mecanismo autorizado por TI para cada ambiente. No incluir valores reales en el repositorio, argumentos, historial de comandos ni registros:
+
+| Variable | Contenido |
+|---|---|
+| `HUB_WORKER_API_URL` | Dirección HTTPS raíz de la API del Hub. |
+| `HUB_WORKER_ORIGIN` | Origen HTTPS configurado en `Cors:AllowedOrigins` de la API, sin ruta ni barra final. |
+| `HUB_WORKER_EMAIL` | Correo de la cuenta Super admin exclusiva para el worker. |
+| `HUB_WORKER_PASSWORD` | Contraseña vigente de esa cuenta. |
+
+El origen lo declara el cliente para cumplir el control actual de la API; no identifica ni autentica al worker. Las variables de entorno no son un gestor de secretos: TI debe aprobar su provisión y el acceso al proceso. La cuenta debe estar activa y haber completado el cambio obligatorio de contraseña inicial. Configurar la confianza HTTPS del ambiente; el cliente no deshabilita la validación de certificados ni sigue redirecciones.
+
+Para iniciar una ejecución una vez configurado el proceso, desde `worker/` ejecutar `dotnet run --project src/Hub.SyncWorker`. La salida informa si la API **aceptó** la solicitud y, cuando está disponible, su identificador; consultar el resultado final en el Hub. Si la respuesta de inicio no llega, comprobar el estado antes de repetir: el worker no reintenta automáticamente. El error de cierre de sesión se informa por separado y no cambia una aceptación ya recibida.
+
+El endpoint de sincronización sigue registrado solo en Development. Validar el recorrido con cuenta, datos y base autorizados; no hay programación ni despliegue configurados. La lectura y las reglas permanecen en la API, y el worker no accede a HubSpot ni a SQL Server.
+
+La implementación temporal se verificó con `dotnet test Hub.SyncWorker.sln --no-restore -m:1`: 19 pruebas unitarias aprobadas con respuestas simuladas. Esto no verifica una cuenta real ni la conexión completa con la API y SQL Server.
+
+## Pendiente para completar la operación y la identidad de servicio
 
 - Implementar en la API un endpoint de servicio que invoque el mismo caso de uso, valide la credencial Bearer exclusiva y limite su autorización a iniciar sincronización; mantenerlo deshabilitado hasta contar con configuración segura.
 - Definir generación, custodia, aprovisionamiento, rotación, revocación y responsable de la credencial por ambiente. Configurar HTTPS y verificar que no se registren credenciales. La credencial del Hub es distinta de la clave CRM.
-- Implementar en el worker la llamada autenticada a la API, configuración por ambiente, gestión de errores, resultados y reintentos seguros. No añadir lógica de negocio, acceso a HubSpot ni conexión SQL.
+- Validar la llamada temporal con la API y el control de origen reales; definir la provisión de configuración y credenciales, y la política de reintentos seguros antes de automatizarla. No añadir lógica de negocio, acceso a HubSpot ni conexión SQL.
 - Adaptar la persistencia para identificar el origen de servicio: el modelo actual exige `ActorId` de usuario y valida su rol durante la ejecución. Diseñar la autorización continua del servicio y generar migración EF y script SQL idempotente cuando se implemente.
 - Definir alojamiento, horario diario, zona horaria, políticas ante ejecuciones simultáneas y fallos, recuperación, monitoreo y despliegue. Validar con TI y responsables la conectividad y los permisos antes de usar datos reales.
 - Validar el flujo programado completo, credenciales inválidas y revocadas, concurrencia con la ejecución manual, reintentos e idempotencia en ambientes autorizados. Los endpoints actuales son exclusivos de Development y no están listos para ambientes compartidos.
 
-### Opción temporal futura: cuenta exclusiva del worker
-
-Como alternativa sencilla pendiente de implementación, se podría crear una cuenta **Super admin exclusiva para el worker**. El worker iniciaría sesión mediante `POST /api/v1/auth/session` y usaría la cookie recibida para llamar al endpoint manual `POST /api/v1/student-synchronizations`. La API ejecutaría el mismo caso de uso y registraría esa cuenta como iniciadora. El worker seguiría sin lógica de negocio ni acceso a HubSpot o SQL Server.
-
-Antes de usar esta opción se debe completar el cambio obligatorio de la contraseña inicial, configurar credenciales independientes por ambiente fuera del repositorio y de los registros, y definir su custodia, rotación y desactivación. La cuenta tendría todos los permisos de Super admin; por ello es una alternativa temporal con mayor alcance del necesario. También se debe resolver cómo cumplir los controles de origen y CSRF existentes sin debilitarlos, configurar HTTPS y validar el flujo y la habilitación de los endpoints fuera de Development.
-
-Esta opción no está implementada ni sustituye la dirección prevista de una credencial de servicio limitada a iniciar sincronizaciones. Si se usa, debe acordarse cuándo retirarla y desactivar la cuenta al habilitar dicha credencial.
+La cuenta temporal no sustituye la credencial de servicio prevista. Debe acordarse cuándo retirarla y desactivarla al habilitar la identidad de permisos limitados.
 
 ## Resultado histórico de pruebas con datos simulados
 

@@ -1,11 +1,19 @@
+using System.Net;
+
 namespace Hub.SyncWorker;
 
-/// <summary>La ejecución programada y su autenticación se habilitarán en una tarea posterior.</summary>
 public static class Program
 {
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
-        Console.Error.WriteLine("El disparador programado todavía no está configurado.");
-        return 1;
+        if (args.Length != 0 || !WorkerSettings.TryRead(Environment.GetEnvironmentVariable, out var settings))
+        {
+            Console.Error.WriteLine("Configura la URL HTTPS, el origen permitido y las credenciales del worker.");
+            return 1;
+        }
+
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true, CookieContainer = new CookieContainer() };
+        using var client = new HttpClient(handler) { BaseAddress = settings!.ApiUrl, Timeout = TimeSpan.FromSeconds(30) };
+        return await new WorkerRunner(client, settings, Console.Out, Console.Error).RunAsync(CancellationToken.None);
     }
 }

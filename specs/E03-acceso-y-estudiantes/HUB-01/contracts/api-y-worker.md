@@ -50,7 +50,7 @@
 - La API consulta HubSpot, aplica las reglas de negocio y persiste los resultados; el worker no consulta CRM ni accede a SQL Server. La sincronización manual no inicia el worker.
 - La futura ejecución programada llamará un endpoint propio mediante HTTPS y una credencial de servicio del Hub, independiente por ambiente y autorizada solo para iniciar sincronizaciones. Ese endpoint y la autenticación **no están implementados ni habilitados**. El inicio manual y el futuro inicio de servicio deben usar el mismo caso de uso.
 - La credencial CRM pertenece a la API y no autoriza al worker ante el Hub. TI debe definir custodia, aprovisionamiento, rotación y revocación de la credencial de servicio, horario, alojamiento y despliegue antes de habilitar la ejecución automática. El registro actual exige un usuario administrador; registrar el origen de servicio requiere diseñar y migrar el modelo.
-- Como alternativa temporal futura se documenta el uso de una cuenta Super admin exclusiva del worker en la [guía de validación](../quickstart.md). No está implementada y concede más permisos de los necesarios.
+- El worker implementa una alternativa temporal con cuenta Super admin exclusiva: inicia sesión, usa la cookie para llamar al endpoint manual e intenta cerrar la sesión. La cuenta concede más permisos de los necesarios; su configuración y validación reales siguen pendientes. Véase la [guía](../quickstart.md).
 - Se completa la lectura de páginas y asociaciones antes de procesar estudiantes. Una lectura incompleta falla sin cambios de estudiantes. La exclusión SQL, recuperación, revocación y operación compartida siguen pendientes de validación.
 
 ## Integración de lectura HubSpot
