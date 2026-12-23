@@ -1,7 +1,7 @@
-using Hub.SyncWorker.HubSpot;
+using Hub.Business.Sync.HubSpot;
 using System.Text.Json;
 
-namespace Hub.SyncWorker.Preview;
+namespace Hub.Api.Development;
 
 public sealed record PreviewReport(bool IsComplete, string Environment, string PipelineId, int Total, int Archived,
     int Active, int Historical, int UnknownState, int NoContact, int OneContact, int MultipleContacts,

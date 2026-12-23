@@ -12,8 +12,8 @@ public interface ISyncExecutionCoordinator
     Task<string?> TryBeginAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>El lanzador real requiere identidad y transporte aprobados.</summary>
-public interface ISyncWorkerLauncher
+/// <summary>Solicita la ejecución del caso de uso de sincronización.</summary>
+public interface ISyncExecutionLauncher
 {
     Task LaunchAsync(string executionId, CancellationToken cancellationToken);
 }
