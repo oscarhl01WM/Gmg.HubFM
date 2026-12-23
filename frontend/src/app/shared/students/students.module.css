@@ -2,9 +2,13 @@
 .toolbar { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 1.5rem; }
 .toolbar h2 { margin: 0 0 .35rem; }
 .toolbar p { margin: 0; }
+.toolbarControls { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; }
 .filter { display: grid; gap: .4rem; min-width: 13rem; font-weight: 700; }
-.filter select { min-height: 2.75rem; border: 1px solid #87938a; border-radius: .4rem; padding: .55rem; background: white; color: #1b2920; }
-.table { min-width: 42rem; }
+.filter select, .columnFilter, .coordinationFilter { min-height: 2.75rem; border: 1px solid #87938a; border-radius: .4rem; padding: .55rem; background: white; color: #1b2920; font: inherit; }
+.table { min-width: 54rem; }
+.table th { vertical-align: top; }
+.columnFilter, .coordinationFilter { display: block; width: 100%; margin-top: .4rem; font-weight: 400; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .row { position: relative; cursor: pointer; }
 .row:hover, .row:focus-within { background: #edf7ee; }
 .rowLink { color: #116d22; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
@@ -15,4 +19,4 @@
 .empty { padding: 1.25rem 0; }
 .error { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .error p { margin: 0; }
-@media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } .filter { min-width: 0; } }
+@media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } .toolbarControls { align-items: stretch; flex-direction: column; } .filter { min-width: 0; width: 100%; } }

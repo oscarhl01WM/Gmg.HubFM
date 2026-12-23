@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiRequest } from "@/shared/utils/api-client";
-import { useClientReady } from "@/shared/components/use-client-ready";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
+import { useClientReady } from "@/shared/components/use-client-ready/use-client-ready";
 
 export function ChangePasswordForm() {
   const router = useRouter();
@@ -16,11 +16,11 @@ export function ChangePasswordForm() {
     try {
       const response = await apiRequest("/api/v1/auth/password-changes", { method: "POST", body: JSON.stringify({ currentPassword: form.get("currentPassword"), newPassword: form.get("newPassword") }) });
       if (!response.ok) { setMessage("Verifica la contraseña actual y los requisitos de la nueva."); return; }
-      router.push("/login?passwordChanged=1");
+      router.push("/shared/login?passwordChanged=1");
       router.refresh();
     } catch { setMessage("No fue posible conectar con el servicio."); }
   }
-  return <form className="hub-form" method="post" action="/change-password" onSubmit={submit}>
+  return <form className="hub-form" method="post" action="/shared/change-password" onSubmit={submit}>
     <p>La contraseña debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. Al cambiarla, se cerrarán tus sesiones.</p>
     <label htmlFor="current-password">Contraseña actual</label><input id="current-password" name="currentPassword" type="password" autoComplete="current-password" required />
     <label htmlFor="new-password">Nueva contraseña</label><input id="new-password" name="newPassword" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />

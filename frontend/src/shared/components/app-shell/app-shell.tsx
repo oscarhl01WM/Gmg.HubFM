@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { SessionNavigation } from "./session-navigation";
+import { SessionNavigation } from "@/shared/components/session-navigation/session-navigation";
 
 type AppShellProps = Readonly<{
   children: React.ReactNode;

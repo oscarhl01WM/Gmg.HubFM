@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 type Session = { email: string; role: string; mustChangePassword: boolean };
 
@@ -33,7 +33,7 @@ export function SessionNavigation() {
       if (response.ok) {
         setMenuOpen(false);
         setSession(null);
-        router.push("/login");
+        router.push("/shared/login");
         router.refresh();
         return;
       }
@@ -50,7 +50,7 @@ export function SessionNavigation() {
     }
   }
 
-  const usersActive = pathname === "/users" || pathname.startsWith("/users/");
+  const usersActive = pathname === "/admin/users" || pathname.startsWith("/admin/users/");
   const studentsActive = pathname === "/shared/students" || pathname.startsWith("/shared/students/");
   return <>
     <div className="nav-primary">
@@ -58,7 +58,7 @@ export function SessionNavigation() {
       {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
         <Link className="nav-link" href="/shared/students" aria-current={studentsActive ? "page" : undefined}>Estudiantes</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
-        <Link className="nav-link" href="/users" aria-current={usersActive ? "page" : undefined}>Usuarios</Link>}
+        <Link className="nav-link" href="/admin/users" aria-current={usersActive ? "page" : undefined}>Usuarios</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" && process.env.NODE_ENV !== "production" &&
         <div className="nav-section">
           <button className="nav-link nav-toggle" type="button" aria-expanded={adminOpen} aria-controls={adminMenuId}
@@ -70,11 +70,11 @@ export function SessionNavigation() {
               aria-current={pathname === "/admin/synchronization" ? "page" : undefined}>Sincronización de datos</Link>
           </div>
         </div>}
-      {!session && <Link className="nav-link" href="/login" aria-current={pathname === "/login" ? "page" : undefined}>Iniciar sesión</Link>}
+      {!session && <Link className="nav-link" href="/shared/login" aria-current={pathname === "/shared/login" ? "page" : undefined}>Iniciar sesión</Link>}
     </div>
     {session && <div className="account-section" onKeyDown={closeOnEscape}>
       <div id={menuId} className="account-options" hidden={!menuOpen}>
-        <Link className="nav-link" href="/change-password" aria-current={pathname === "/change-password" ? "page" : undefined} onClick={() => setMenuOpen(false)}>Cambiar contraseña</Link>
+        <Link className="nav-link" href="/shared/change-password" aria-current={pathname === "/shared/change-password" ? "page" : undefined} onClick={() => setMenuOpen(false)}>Cambiar contraseña</Link>
         <button className="nav-link nav-button" type="button" onClick={() => void signOut()}>Cerrar sesión</button>
         {error && <p className="account-error" role="alert">{error}</p>}
       </div>

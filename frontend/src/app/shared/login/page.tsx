@@ -1,4 +1,4 @@
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {

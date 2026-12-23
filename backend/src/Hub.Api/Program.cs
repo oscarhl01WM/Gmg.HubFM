@@ -50,6 +50,8 @@ builder.Services.AddScoped(services => new HubSpotProfileClient(
     pipelineId: services.GetRequiredService<IConfiguration>()["HubSpot:PipelineId"]));
 builder.Services.AddScoped<IStudentProfileReader>(services => services.GetRequiredService<HubSpotProfileClient>());
 builder.Services.AddScoped<IStudentStateReader>(services => services.GetRequiredService<HubSpotProfileClient>());
+builder.Services.AddScoped<IStudentOwnerLookup>(services => new HubSpotOwnerLookupClient(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("HubSpotProfiles")));
 builder.Services.AddScoped<StudentDirectoryService>();
 if (builder.Environment.IsDevelopment())
 {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean; canEditAcrossPortfolios: boolean };
 
@@ -97,7 +97,7 @@ export function UsersPage() {
     {authorized && <>
       <section className="panel form-panel" aria-labelledby="new-user-heading">
         <h2 id="new-user-heading">Crear usuario</h2>
-        <form className="hub-form" method="post" action="/users" onSubmit={create}>
+        <form className="hub-form" method="post" action="/admin/users" onSubmit={create}>
           <label htmlFor="user-email">Correo electrónico</label><input id="user-email" name="email" type="email" required />
           <label htmlFor="user-role">Perfil</label><select id="user-role" name="role"><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select>
           <label htmlFor="temporary-password">Contraseña temporal</label><input id="temporary-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
@@ -118,7 +118,7 @@ export function UsersPage() {
             </td><td>{user.status === "Deactivated" ? <button className="action-button" type="button" onClick={() => setReactivating(user)}>Reactivar</button> : <button className="action-button" type="button" onClick={() => void deactivate(user)}>Desactivar</button>}</td></tr>;
           })}
         </tbody></table></div>
-        {reactivating && <form className="hub-form reactivation-form" method="post" action="/users" onSubmit={reactivate}>
+        {reactivating && <form className="hub-form reactivation-form" method="post" action="/admin/users" onSubmit={reactivate}>
           <h3>Reactivar {reactivating.email}</h3>
           <label htmlFor="reactivation-password">Contraseña temporal</label><input id="reactivation-password" name="temporaryPassword" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
           <p>Debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. La persona deberá cambiarla al ingresar.</p>

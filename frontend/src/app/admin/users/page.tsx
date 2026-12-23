@@ -1,4 +1,4 @@
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 import { UsersPage } from "./users-page";
 
 export default function Page() {

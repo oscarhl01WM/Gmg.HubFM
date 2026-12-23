@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiRequest } from "@/shared/utils/api-client";
-import { useClientReady } from "@/shared/components/use-client-ready";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
+import { useClientReady } from "@/shared/components/use-client-ready/use-client-ready";
 
 export function LoginForm() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export function LoginForm() {
         return;
       }
       const session: { role: string; mustChangePassword: boolean } = await response.json();
-      router.push(session.mustChangePassword ? "/change-password" : session.role === "SuperAdmin" ? "/users" : "/");
+      router.push(session.mustChangePassword ? "/shared/change-password" : session.role === "SuperAdmin" ? "/admin/users" : "/");
       router.refresh();
     } catch {
       setMessage("No fue posible conectar con el servicio. Intenta más tarde.");
@@ -37,7 +37,7 @@ export function LoginForm() {
   }
 
   return (
-    <form className="hub-form" method="post" action="/login" onSubmit={submit}>
+    <form className="hub-form" method="post" action="/shared/login" onSubmit={submit}>
       <label htmlFor="login-email">Correo electrónico</label>
       <input id="login-email" name="email" type="email" autoComplete="username" required />
       <label htmlFor="login-password">Contraseña</label>
@@ -45,7 +45,7 @@ export function LoginForm() {
       {!ready && <p role="status">Preparando el formulario. Si no se activa, actualiza la página y comprueba que JavaScript esté habilitado.</p>}
       {message && <p className="form-error" role="alert">{message}</p>}
       <button type="submit" disabled={!ready || busy}>{busy ? "Ingresando…" : "Ingresar"}</button>
-      <Link href="/forgot-password">¿Olvidaste tu contraseña?</Link>
+      <Link href="/shared/forgot-password">¿Olvidaste tu contraseña?</Link>
     </form>
   );
 }

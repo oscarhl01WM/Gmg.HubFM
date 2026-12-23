@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { ChangePasswordForm } from "./password-form";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
-jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 
 it("does not enable password submission before hydration", () => {
   const html = renderToStaticMarkup(<ChangePasswordForm />);
@@ -12,7 +12,7 @@ it("does not enable password submission before hydration", () => {
   container.innerHTML = html;
   const form = container.querySelector("form");
   expect(form).toHaveAttribute("method", "post");
-  expect(form).toHaveAttribute("action", "/change-password");
+  expect(form).toHaveAttribute("action", "/shared/change-password");
   expect(form?.querySelector('button[type="submit"]')).toBeDisabled();
 });
 

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 import { LocalPreviewAccess } from "./local-preview-access";
 import { ManualSyncAccess } from "./manual-sync-access";
 

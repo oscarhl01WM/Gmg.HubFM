@@ -1,4 +1,4 @@
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 import { ChangePasswordForm } from "./password-form";
 
 export default function ChangePasswordPage() {

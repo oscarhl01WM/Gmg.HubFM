@@ -4,10 +4,10 @@ import {
   LocalPreviewError,
   runLocalPreview,
   type LocalPreviewReport,
-} from "@/shared/utils/local-preview-api";
+} from "@/shared/utils/local-preview-api/local-preview-api";
 
-jest.mock("@/shared/utils/local-preview-api", () => ({
-  ...jest.requireActual("@/shared/utils/local-preview-api"),
+jest.mock("@/shared/utils/local-preview-api/local-preview-api", () => ({
+  ...jest.requireActual("@/shared/utils/local-preview-api/local-preview-api"),
   runLocalPreview: jest.fn(),
 }));
 

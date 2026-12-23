@@ -56,7 +56,7 @@ npm run build
 
 ## Estructura
 
-- `frontend/src/app`: rutas y composición de Next.js.
+- `frontend/src/app`: rutas y composición de Next.js, organizadas en `admin`, `coordination` y `shared`. Usuarios se encuentra en `/admin/users`; inicio de sesión y cambio o recuperación de contraseña están bajo `/shared`. Las URL anteriores redirigen a su nueva ubicación.
 - `frontend/src/shared`: componentes y utilidades verdaderamente compartidos.
 - `backend/src/Hub.Api`: interfaz HTTP, controladores y configuración de la API.
 - `backend/src/Hub.Business`: servicios, casos de uso, lógica, DTOs y contratos de repositorio.
@@ -71,7 +71,17 @@ La dirección de dependencias del backend es `Api → Business/Repositories`, `R
 
 El modo de acceso propio por correo válido y contraseña está confirmado, sin restricción de dominio ni control institucional adicional de API. El cascarón no implementa cuentas ni endpoints de negocio; estos se incorporan como features, junto con autorización efectiva antes de exponer operaciones protegidas. No incluir secretos en archivos versionados. `frontend/.env.example` contiene solo configuración local no secreta.
 
-Entity Framework Core está definido como tecnología de acceso a datos y TI aprobó su proveedor para SQL Server. El modelo definitivo, la conexión y las migraciones siguen pendientes de aprobación; por eso el cascarón no configura persistencia ni contiene un `DbContext`. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. No se incluyen integraciones reales a HubSpot ni servicios de IA en la base.
+### Service key de HubSpot en desarrollo local
+
+La API toma la credencial desde la configuración `HubSpot:ServiceKey` y la envía a HubSpot como token Bearer. Para desarrollo local, guárdala en User Secrets desde la raíz del repositorio:
+
+```bash
+dotnet user-secrets set "HubSpot:ServiceKey" "<TU_SERVICE_KEY>" --project backend/src/Hub.Api/Hub.Api.csproj
+```
+
+Después inicia la API con el perfil `Development` como se indica en «Arranque local». User Secrets guarda el valor fuera del repositorio; no agregues la clave a `appsettings*.json`, al código ni a archivos `.env` versionados. El worker local también lee `HubSpot:ServiceKey` desde User Secrets y comparte el mismo `UserSecretsId` que la API.
+
+Entity Framework Core está definido como tecnología de acceso a datos y TI aprobó su proveedor para SQL Server. Application Insights, Docker y despliegue se incorporarán en una etapa posterior. El backend ya consulta HubSpot para leer perfiles y sincronizar identidades; no se incluye integración de IA.
 
 ## Trabajo por funcionalidades
 

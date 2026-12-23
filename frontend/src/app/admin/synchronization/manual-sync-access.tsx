@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { createSynchronizationClient } from "./synchronization-client";
 import { SynchronizationError, SynchronizationPanel } from "./synchronization-panel";
 
