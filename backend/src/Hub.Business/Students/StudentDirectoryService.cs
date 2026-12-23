@@ -1,4 +1,6 @@
+using System.Reflection;
 using Hub.Business.Authorization;
+using Hub.Models.Enums;
 
 namespace Hub.Business.Students;
 
@@ -14,6 +16,7 @@ public sealed class StudentDirectoryService(
     IStudentDirectoryRepository students,
     IStudentStateReader states,
     IStudentProfileReader profiles,
+    IStudentOwnerLookup owners,
     BusinessAuthorizationService authorization,
     BusinessBatchAuthorizationService batchAuthorization)
 {
@@ -28,21 +31,33 @@ public sealed class StudentDirectoryService(
         .ToDictionary(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..],
             property => property, StringComparer.OrdinalIgnoreCase);
 
-    public async Task<StudentDirectoryPage> ListAsync(UserRole role, string state, int page,
+    public async Task<StudentDirectoryPage> ListAsync(Guid actorId, UserRole role, string state, int page,
         IReadOnlyDictionary<string, string>? filters,
         string? coordination, string? authenticatedEmail, CancellationToken cancellationToken)
     {
         if (!AllowedStates.Contains(state)) throw new ArgumentException("Estado inválido.", nameof(state));
         if (page < 1) throw new ArgumentOutOfRangeException(nameof(page));
-        EnsureRole(role);
         var normalizedFilters = NormalizeFilters(filters);
 
         var references = await students.ListAsync(cancellationToken);
-        foreach (var reference in references) EnsureAuthorized(role, reference.Id);
+        var authorizationResults = await batchAuthorization.AuthorizeAsync(references.Select(reference =>
+            new BusinessAuthorizationContext(actorId, ProtectedBusinessAction.Read, reference.Id,
+                BusinessLifecycleState.Unknown, null, null, "Student")), cancellationToken);
+        var readableIds = authorizationResults.Where(result => result.Decision.Allowed)
+            .Select(result => result.BusinessId).ToHashSet();
+        var readableReferences = references.Where(reference => readableIds.Contains(reference.Id)).ToArray();
+        if (readableReferences.Length == 0 && references.Count > 0) return new([], page, 0, 0, [], null);
+        if (references.Count == 0)
+        {
+            var decision = await authorization.AuthorizeAsync(new BusinessAuthorizationContext(actorId,
+                ProtectedBusinessAction.Read, null, BusinessLifecycleState.Unknown, null, null, "Student"), cancellationToken);
+            if (!decision.Allowed) return new([], page, 0, 0, [], null);
+        }
 
-        var currentStates = await states.ReadStatesAsync(
-            references.Select(reference => reference.HubspotDealId).ToArray(), cancellationToken);
-        var activeReferences = references.Where(reference =>
+        var currentStates = readableReferences.Length == 0
+            ? new Dictionary<string, string?>()
+            : await states.ReadStatesAsync(readableReferences.Select(reference => reference.HubspotDealId).ToArray(), cancellationToken);
+        var activeReferences = readableReferences.Where(reference =>
             currentStates.TryGetValue(reference.HubspotDealId, out var current) && AllowedStates.Contains(current ?? ""))
             .ToArray();
 
@@ -61,7 +76,7 @@ public sealed class StudentDirectoryService(
             async (index, token) =>
             {
                 var reference = activeReferences[index];
-                var profile = await ReadProfileAsync(role, reference, token);
+                var profile = await ReadProfileAsync(reference, token);
                 var currentState = currentStates[reference.HubspotDealId]!;
                 directory[index] = new(currentState, profile, ToDirectoryItem(reference.Id, profile), DisplayCoordination(profile));
             });
@@ -104,20 +119,19 @@ public sealed class StudentDirectoryService(
         return new(items, page, totalPages, filtered.Length, options, selectedCoordination);
     }
 
-    public async Task<StudentProfileItem?> GetAsync(UserRole role, Guid studentId, CancellationToken cancellationToken)
+    public async Task<StudentProfileItem?> GetAsync(Guid actorId, Guid studentId, CancellationToken cancellationToken)
     {
         var decision = await authorization.AuthorizeAsync(new BusinessAuthorizationContext(actorId,
             ProtectedBusinessAction.Read, studentId, BusinessLifecycleState.Unknown, null, null, "Student"), cancellationToken);
         if (!decision.Allowed) throw new UnauthorizedAccessException();
         var reference = await students.FindAsync(studentId, cancellationToken);
         if (reference is null || await states.ReadStateAsync(reference.HubspotDealId, cancellationToken) is null) return null;
-        return ToProfileItem(reference.Id, await ReadProfileAsync(role, reference, cancellationToken));
+        return ToProfileItem(reference.Id, await ReadProfileAsync(reference, cancellationToken));
     }
 
-    private async Task<StudentProfile> ReadProfileAsync(UserRole role, StudentReference student,
+    private async Task<StudentProfile> ReadProfileAsync(StudentReference student,
         CancellationToken cancellationToken)
     {
-        EnsureAuthorized(role, student.Id);
         return await profiles.ReadAsync(student.HubspotDealId, student.HubspotContactId, cancellationToken);
     }
 
@@ -169,18 +183,6 @@ public sealed class StudentDirectoryService(
             var value = TextFilterColumns[filter.Key].GetValue(item) as string;
             return value is not null && value.Contains(filter.Value, StringComparison.OrdinalIgnoreCase);
         });
-
-    // ACC-02 y ACC-03 permiten a ambos roles consultar cualquier estudiante.
-    private static void EnsureAuthorized(UserRole role, Guid studentId)
-    {
-        EnsureRole(role);
-        if (studentId == Guid.Empty) throw new UnauthorizedAccessException();
-    }
-
-    private static void EnsureRole(UserRole role)
-    {
-        if (role is not (UserRole.SuperAdmin or UserRole.Coordination)) throw new UnauthorizedAccessException();
-    }
 
     private static InvalidOperationException Unavailable() =>
         new("No fue posible resolver la coordinación de la cuenta autenticada.");

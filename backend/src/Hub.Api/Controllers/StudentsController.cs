@@ -18,9 +18,10 @@ public sealed class StudentsController(StudentDirectoryService students) : Contr
         [FromQuery] string? coordination = null,
         CancellationToken cancellationToken = default)
     {
-        if (!TryActor(out var actorId)) return Forbid();
-        try { return Ok(await students.ListAsync(actorId, state, page, cancellationToken)); }
-        catch (ArgumentException) { return BadRequest(new { message = "Revisa el estado y la página solicitados." }); }
+        if (!TryActor(out var actorId) || !TryRole(out var role)) return Forbid();
+        var authenticatedEmail = HttpContext.Items["AuthenticatedEmail"] as string;
+        try { return Ok(await students.ListAsync(actorId, role, state, page, filters, coordination, authenticatedEmail, cancellationToken)); }
+        catch (ArgumentException) { return BadRequest(new { message = "Revisa el estado, la página y los filtros solicitados." }); }
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception) { return Problem(statusCode: 503, title: "No fue posible consultar los estudiantes."); }
@@ -41,4 +42,7 @@ public sealed class StudentsController(StudentDirectoryService students) : Contr
     }
 
     private bool TryActor(out Guid actorId) => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out actorId);
+
+    private bool TryRole(out UserRole role) => Enum.TryParse(User.FindFirstValue(ClaimTypes.Role), out role)
+        && Enum.IsDefined(role);
 }

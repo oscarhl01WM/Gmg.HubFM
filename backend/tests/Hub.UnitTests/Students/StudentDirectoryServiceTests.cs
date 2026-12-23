@@ -1,8 +1,8 @@
 using Hub.Business.Authorization;
 using Hub.Business.Identity;
 using Hub.Business.Students;
-using Hub.Models.Enums;
 using Hub.Models.Identity;
+using Hub.Models.Enums;
 using Xunit;
 
 namespace Hub.UnitTests.Students;
@@ -24,7 +24,7 @@ public sealed class StudentDirectoryServiceTests
         data.Profiles["deal-a"] = Profile("Nombre", "Apellido", "Coordinación", "owner-a");
         data.Profiles["deal-b"] = Profile("Otra", "Persona", "Otra coordinación", "owner-b");
 
-        var result = await CreateService(data).ListAsync(role, "Activo", 1, null, null, SessionEmail, default);
+        var result = await CreateService(data).ListAsync(data.ActorId(role), role, "Activo", 1, null, null, SessionEmail, default);
 
         var student = Assert.Single(result.Items);
         Assert.Equal(active.Id, student.Id);
@@ -34,8 +34,9 @@ public sealed class StudentDirectoryServiceTests
         Assert.Equal(2, data.ProfileReads);
         Assert.Equal(new[] { "Coordinación", "Otra coordinación" }, result.CoordinationOptions);
         Assert.Equal(role == UserRole.Coordination ? "Coordinación" : null, result.SelectedCoordination);
-        Assert.NotNull(await CreateService(data).GetAsync(role, graduated.Id, default));
+        Assert.NotNull(await CreateService(data).GetAsync(data.ActorId(role), graduated.Id, default));
         Assert.Equal(role == UserRole.Coordination ? 1 : 0, data.OwnerLookupEmails.Count);
+        Assert.Empty(data.Events);
     }
 
     [Fact]
@@ -51,8 +52,8 @@ public sealed class StudentDirectoryServiceTests
         data.Profiles["deal-other"] = Profile("Otro", "Apellido", "Coordinación B", "owner-b");
         var service = CreateService(data);
 
-        var defaultResult = await service.ListAsync(UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default);
-        var selectedResult = await service.ListAsync(UserRole.Coordination, "Activo", 1, null, "Coordinación B", SessionEmail, default);
+        var defaultResult = await service.ListAsync(data.ActorId(UserRole.Coordination), UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default);
+        var selectedResult = await service.ListAsync(data.ActorId(UserRole.Coordination), UserRole.Coordination, "Activo", 1, null, "Coordinación B", SessionEmail, default);
 
         Assert.Equal(own.Id, Assert.Single(defaultResult.Items).Id);
         Assert.Equal("Coordinación A", defaultResult.SelectedCoordination);
@@ -73,8 +74,8 @@ public sealed class StudentDirectoryServiceTests
         data.Profiles["deal-b"] = Profile("Dos", "Apellido", "Coordinación B", "owner-b");
         var service = CreateService(data);
 
-        var all = await service.ListAsync(UserRole.SuperAdmin, "Activo", 1, null, null, null, default);
-        var selected = await service.ListAsync(UserRole.SuperAdmin, "Activo", 1, null, "Coordinación B", null, default);
+        var all = await service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1, null, null, null, default);
+        var selected = await service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1, null, "Coordinación B", null, default);
 
         Assert.Equal(2, all.Items.Count);
         Assert.Null(all.SelectedCoordination);
@@ -102,15 +103,15 @@ public sealed class StudentDirectoryServiceTests
         };
         foreach (var query in queries)
         {
-            var result = await service.ListAsync(UserRole.SuperAdmin, "Activo", 1, query, null, null, default);
+            var result = await service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1, query, null, null, default);
             Assert.Equal(student.Id, Assert.Single(result.Items).Id);
         }
 
-        var unmatched = await service.ListAsync(UserRole.SuperAdmin, "Activo", 1,
+        var unmatched = await service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1,
             new Dictionary<string, string> { ["name"] = "nombre", ["identification"] = "no existe" }, null, null, default);
         Assert.Empty(unmatched.Items);
 
-        var emptyFilter = await service.ListAsync(UserRole.SuperAdmin, "Activo", 1,
+        var emptyFilter = await service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1,
             new Dictionary<string, string> { ["name"] = "  " }, null, null, default);
         Assert.Equal(student.Id, Assert.Single(emptyFilter.Items).Id);
     }
@@ -118,11 +119,12 @@ public sealed class StudentDirectoryServiceTests
     [Fact]
     public async Task RejectsFiltersForHiddenOrNonTextColumns()
     {
-        var service = CreateService(CreateData());
+        var data = CreateData();
+        var service = CreateService(data);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.ListAsync(UserRole.SuperAdmin, "Activo", 1,
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1,
             new Dictionary<string, string> { ["id"] = "internal" }, null, null, default));
-        await Assert.ThrowsAsync<ArgumentException>(() => service.ListAsync(UserRole.SuperAdmin, "Activo", 1,
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1,
             new Dictionary<string, string> { ["coordination"] = "Coordinación" }, null, null, default));
     }
 
@@ -134,7 +136,7 @@ public sealed class StudentDirectoryServiceTests
         data.States["deal-a"] = "Activo";
         data.Profiles["deal-a"] = Profile("Nombre", "Apellido", "Coordinación", "owner-a");
 
-        var profile = await CreateService(data).GetAsync(UserRole.SuperAdmin, student.Id, default);
+        var profile = await CreateService(data).GetAsync(data.ActorId(UserRole.SuperAdmin), student.Id, default);
 
         Assert.NotNull(profile);
         Assert.Equal("Nombre Apellido", profile.Name);
@@ -155,7 +157,7 @@ public sealed class StudentDirectoryServiceTests
         }
         data.Profiles["deal-22"] = Profile("Coincidencia", "Fuera de página", "Coordinación", "owner-a");
 
-        var result = await CreateService(data).ListAsync(UserRole.SuperAdmin, "Activo", 1,
+        var result = await CreateService(data).ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1,
             new Dictionary<string, string> { ["name"] = "fuera de página" }, null, null, default);
 
         Assert.Equal(references[22].Id, Assert.Single(result.Items).Id);
@@ -175,7 +177,7 @@ public sealed class StudentDirectoryServiceTests
         data.Profiles["deal-active"] = Profile("Activo", "Persona", "Coordinación A", "owner-a");
         data.Profiles["deal-graduated"] = Profile("Egresado", "Persona", "Coordinación B", "owner-b");
 
-        var result = await CreateService(data).ListAsync(UserRole.SuperAdmin, "Activo", 1, null, null, null, default);
+        var result = await CreateService(data).ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1, null, null, null, default);
 
         Assert.Equal(new[] { "Coordinación A", "Coordinación B" }, result.CoordinationOptions);
         Assert.Single(result.Items);
@@ -189,18 +191,83 @@ public sealed class StudentDirectoryServiceTests
         data.Owner = null;
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => CreateService(data)
-            .ListAsync(UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default));
+            .ListAsync(data.ActorId(UserRole.Coordination), UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default));
+    }
+
+    [Fact]
+    public async Task EmptyDirectoryPreservesCoordinationDefaultAfterAuthorizingActor()
+    {
+        var data = CreateData();
+
+        var result = await CreateService(data).ListAsync(data.ActorId(UserRole.Coordination),
+            UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default);
+
+        Assert.Empty(result.Items);
+        Assert.Equal("Coordinación", result.SelectedCoordination);
+        Assert.Equal(new[] { "Coordinación" }, result.CoordinationOptions);
+        Assert.Empty(data.Events);
+    }
+
+    [Fact]
+    public async Task EmptyDirectoryDoesNotResolveOwnerForDeniedActor()
+    {
+        var data = CreateData();
+
+        var result = await CreateService(data).ListAsync(Guid.NewGuid(), UserRole.Coordination,
+            "Activo", 1, null, null, SessionEmail, default);
+
+        Assert.Empty(result.Items);
+        Assert.Empty(data.OwnerLookupEmails);
+        Assert.Equal(SecurityEventAction.BusinessReadDenied, Assert.Single(data.Events).Action);
     }
 
     [Fact]
     public async Task DeniedListAuthorizationDoesNotReadHubSpotStateOrProfile()
     {
-        var data = CreateData();
+        var reference = new StudentReference(Guid.NewGuid(), "deal-denied", "contact-denied");
+        var data = CreateData(reference);
+        var result = await CreateService(data).ListAsync(Guid.NewGuid(), UserRole.SuperAdmin,
+            "Activo", 1, null, null, null, default);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => CreateService(data)
-            .ListAsync((UserRole)99, "Activo", 1, null, null, null, default));
+        Assert.Empty(result.Items);
+        Assert.Equal(0, data.StateReads);
+        Assert.Equal(0, data.ProfileReads);
+        Assert.Empty(data.OwnerLookupEmails);
+        var denied = Assert.Single(data.Events);
+        Assert.Equal(SecurityEventAction.BusinessReadDenied, denied.Action);
+        Assert.Equal(reference.Id.ToString("D"), denied.TargetId);
+    }
 
-        Assert.Equal(0, data.RepositoryReads);
+    [Fact]
+    public async Task DeniedProfileAuthorizationDoesNotReadStudentOrHubSpot()
+    {
+        var reference = new StudentReference(Guid.NewGuid(), "deal-denied", "contact-denied");
+        var data = CreateData(reference);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            CreateService(data).GetAsync(Guid.NewGuid(), reference.Id, default));
+
+        Assert.Equal(0, data.FindReads);
+        Assert.Equal(0, data.StateReads);
+        Assert.Equal(0, data.ProfileReads);
+        Assert.Equal(SecurityEventAction.BusinessReadDenied, Assert.Single(data.Events).Action);
+    }
+
+    [Fact]
+    public async Task InactiveAccountIsDeniedAndAuditedBeforeCrmReads()
+    {
+        var reference = new StudentReference(Guid.NewGuid(), "deal-a", "contact-a");
+        var data = CreateData(reference);
+        data.ActorStatus = UserAccountStatus.Deactivated;
+
+        var result = await CreateService(data).ListAsync(data.ActorId(UserRole.Coordination),
+            UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, data.StateReads);
+        Assert.Equal(0, data.ProfileReads);
+        Assert.Empty(data.OwnerLookupEmails);
+        Assert.Equal(SecurityEventAction.BusinessReadDenied, Assert.Single(data.Events).Action);
     }
 
     [Fact]
@@ -212,8 +279,8 @@ public sealed class StudentDirectoryServiceTests
 
         var service = CreateService(data);
 
-        Assert.Empty((await service.ListAsync(UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default)).Items);
-        Assert.Null(await service.GetAsync(UserRole.SuperAdmin, student.Id, default));
+        Assert.Empty((await service.ListAsync(data.ActorId(UserRole.Coordination), UserRole.Coordination, "Activo", 1, null, null, SessionEmail, default)).Items);
+        Assert.Null(await service.GetAsync(data.ActorId(UserRole.SuperAdmin), student.Id, default));
         Assert.Equal(0, data.ProfileReads);
     }
 
@@ -226,8 +293,8 @@ public sealed class StudentDirectoryServiceTests
         data.States["deal-a"] = "Activo";
         var service = CreateService(data);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.ListAsync(UserRole.SuperAdmin, "otro", 1, null, null, null, default));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ListAsync(UserRole.SuperAdmin, "Activo", 1, null, null, null, default));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "otro", 1, null, null, null, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ListAsync(data.ActorId(UserRole.SuperAdmin), UserRole.SuperAdmin, "Activo", 1, null, null, null, default));
     }
 
     private static StudentProfile Profile(string firstName, string lastName, string coordination, string ownerId) =>
@@ -236,27 +303,30 @@ public sealed class StudentDirectoryServiceTests
 
     private static FakeData CreateData(params StudentReference[] references) => new(references);
 
-    private static StudentDirectoryService CreateService(FakeData data) => new(data, data, data, data);
-
-    private sealed class FakeData(IReadOnlyList<StudentReference> items) : IStudentDirectoryRepository,
-        IStudentStateReader, IStudentProfileReader, IStudentOwnerLookup
+    private static StudentDirectoryService CreateService(FakeData data)
     {
         var authorization = new BusinessAuthorizationService(data, data, data, data);
-        return new StudentDirectoryService(data, data, data, authorization,
+        return new StudentDirectoryService(data, data, data, data, authorization,
             new BusinessBatchAuthorizationService(authorization));
     }
 
     private sealed class FakeData(IReadOnlyList<StudentReference> items) : IStudentDirectoryRepository,
-        IStudentStateReader, IStudentProfileReader, IUserAccountRepository, ICoverageAuthorizationReader,
-        ISecurityEventSink, IClock
+        IStudentStateReader, IStudentProfileReader, IStudentOwnerLookup, IUserAccountRepository,
+        ICoverageAuthorizationReader, ISecurityEventSink, IClock
     {
-        private readonly Dictionary<Guid, UserAccount> _accounts = [];
+        private readonly Guid _adminId = Guid.NewGuid();
+        private readonly Guid _coordinationId = Guid.NewGuid();
+        public int StateReads { get; private set; }
+        public int FindReads { get; private set; }
+        public UserAccountStatus ActorStatus { get; set; } = UserAccountStatus.Active;
+        public List<SecurityEvent> Events { get; } = [];
+        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
+        public Guid ActorId(UserRole role) => role == UserRole.SuperAdmin ? _adminId : _coordinationId;
         public Dictionary<string, string?> States { get; } = new();
         public Dictionary<string, StudentProfile> Profiles { get; } = new();
         public StudentOwner? Owner { get; set; } = new("owner-a", "Coordinación", "coord@example.test");
         public List<string> OwnerLookupEmails { get; } = [];
         public int RepositoryReads { get; private set; }
-        public int StateReads { get; private set; }
         public int ProfileReads;
         public bool FailReads { get; set; }
 
@@ -266,11 +336,17 @@ public sealed class StudentDirectoryServiceTests
             return Task.FromResult(items);
         }
 
-        public Task<StudentReference?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult(items.SingleOrDefault(item => item.Id == id));
+        public Task<StudentReference?> FindAsync(Guid id, CancellationToken cancellationToken)
+        {
+            FindReads++;
+            return Task.FromResult(items.SingleOrDefault(item => item.Id == id));
+        }
 
-        public Task<string?> ReadStateAsync(string id, CancellationToken cancellationToken) =>
-            FailReads ? throw new InvalidOperationException("error simulado") : Task.FromResult(States.GetValueOrDefault(id));
+        public Task<string?> ReadStateAsync(string id, CancellationToken cancellationToken)
+        {
+            StateReads++;
+            return FailReads ? throw new InvalidOperationException("error simulado") : Task.FromResult(States.GetValueOrDefault(id));
+        }
 
         public Task<StudentProfile> ReadAsync(string deal, string contact, CancellationToken cancellationToken)
         {
@@ -285,15 +361,22 @@ public sealed class StudentDirectoryServiceTests
             return Task.FromResult(Owner);
         }
 
-        public Task<UserAccount?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult(_accounts.GetValueOrDefault(id));
-        public Task<UserAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<UserAccount?> FindByIdAsync(Guid id, CancellationToken cancellationToken)
+        {
+            if (id != _adminId && id != _coordinationId) return Task.FromResult<UserAccount?>(null);
+            return Task.FromResult<UserAccount?>(new UserAccount
+            {
+                Id = id, Email = SessionEmail,
+                Role = id == _adminId ? UserRole.SuperAdmin : UserRole.Coordination,
+                Status = ActorStatus, PasswordHash = "synthetic-hash", CreatedAtUtc = UtcNow
+            });
+        }
+        Task<UserAccount?> IUserAccountRepository.FindByEmailAsync(string email, CancellationToken cancellationToken) => throw new NotSupportedException();
         Task<IReadOnlyList<UserAccount>> IUserAccountRepository.ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> CountActiveSuperAdminsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task AddAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task UpdateAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> HasActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId, DateOnly localDate,
-            CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> HasActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId, DateOnly localDate, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
         {
             Events.Add(securityEvent);
