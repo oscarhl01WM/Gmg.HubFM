@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 import { AdminOnly } from "../admin-only";
 import { CoveragesPanel } from "../coverages-panel";
 
