@@ -92,7 +92,8 @@ public sealed class BusinessAuthorizationService(
             && owner.Status == UserAccountStatus.Active)
             return Allow(AuthorizationBasis.OwnPortfolio);
 
-        if (owner is not null && context.OwnerAccountId is Guid portfolioOwnerId
+        if (owner is not null && owner.Role == UserRole.Coordination
+            && context.OwnerAccountId is Guid portfolioOwnerId
             && owner.Id != actor.Id
             && await coverageReader.HasActiveCoverageAsync(actor.Id, portfolioOwnerId, context.LocalDate.Value, cancellationToken))
             return Allow(AuthorizationBasis.ActiveCoverage);

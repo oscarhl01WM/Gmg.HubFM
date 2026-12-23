@@ -69,6 +69,23 @@ public sealed class CoordinationBusinessAuthorizationTests
     }
 
     [Fact]
+    public async Task CoverageDoesNotAuthorizePortfolioOwnedByNonCoordinator()
+    {
+        var fixture = new Fixture();
+        var coordinator = fixture.AddAccount(UserRole.Coordination);
+        var owner = fixture.AddAccount(UserRole.SuperAdmin);
+        var localDate = new DateOnly(2026, 12, 22);
+        fixture.CoveredDates.Add(localDate);
+
+        var decision = await fixture.AuthorizeAsync(coordinator.Id, ProtectedBusinessAction.Mutate,
+            Guid.NewGuid(), BusinessLifecycleState.Active, owner.Id, localDate);
+
+        Assert.False(decision.Allowed);
+        Assert.Equal(AuthorizationReasonCode.NoApplicablePermission, decision.ReasonCode);
+        Assert.Equal(0, fixture.CoverageChecks);
+    }
+
+    [Fact]
     public async Task UnresolvedOwnerDoesNotGrantOwnOrCoveragePermission()
     {
         var fixture = new Fixture();
