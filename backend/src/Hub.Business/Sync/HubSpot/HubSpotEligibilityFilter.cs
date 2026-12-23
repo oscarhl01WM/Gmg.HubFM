@@ -1,6 +1,6 @@
-using Hub.SyncWorker.Sync;
+using Hub.Business.Sync;
 
-namespace Hub.SyncWorker.HubSpot;
+namespace Hub.Business.Sync.HubSpot;
 
 /// <summary>Clasifica el conjunto completo del pipeline sin elegir entre negocios activos en conflicto.</summary>
 public sealed class HubSpotEligibilityFilter : ISyncCandidateValidator

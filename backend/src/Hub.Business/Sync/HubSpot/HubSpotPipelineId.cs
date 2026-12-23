@@ -1,4 +1,4 @@
-namespace Hub.SyncWorker.HubSpot;
+namespace Hub.Business.Sync.HubSpot;
 
 /// <summary>Valida el identificador como cadena opaca sin modificar su valor.</summary>
 public static class HubSpotPipelineId

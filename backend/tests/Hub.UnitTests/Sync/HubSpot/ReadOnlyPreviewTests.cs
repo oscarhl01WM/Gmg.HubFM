@@ -1,8 +1,8 @@
-using Hub.SyncWorker.HubSpot;
-using Hub.SyncWorker.Preview;
+using Hub.Business.Sync.HubSpot;
+using Hub.Api.Development;
 using Xunit;
 
-namespace Hub.SyncWorker.UnitTests;
+namespace Hub.UnitTests.Sync.HubSpot;
 
 public sealed class ReadOnlyPreviewTests
 {

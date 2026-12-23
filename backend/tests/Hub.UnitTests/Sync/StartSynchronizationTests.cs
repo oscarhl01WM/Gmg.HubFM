@@ -33,7 +33,7 @@ public sealed class StartSynchronizationTests
     }
 
     [Fact]
-    public async Task AlreadyRunning_DoesNotLaunchAnotherWorker()
+    public async Task AlreadyRunning_DoesNotLaunchAnotherExecution()
     {
         var dependencies = new Dependencies { Allowed = true, ExecutionId = null };
         var service = new StartSynchronizationService(dependencies, dependencies, dependencies);
@@ -69,7 +69,7 @@ public sealed class StartSynchronizationTests
             () => service.StartAsync("actor", cancellation.Token));
     }
 
-    private sealed class Dependencies : ISyncAuthorization, ISyncExecutionCoordinator, ISyncWorkerLauncher
+    private sealed class Dependencies : ISyncAuthorization, ISyncExecutionCoordinator, ISyncExecutionLauncher
     {
         public bool Allowed { get; init; }
         public string? ExecutionId { get; init; }

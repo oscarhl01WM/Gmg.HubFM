@@ -1,4 +1,4 @@
-namespace Hub.SyncWorker.Sync;
+namespace Hub.Business.Sync;
 
 public enum SyncAttemptResult { Retrying, Failed, Completed }
 public enum SyncAttemptError { None, TransientSource, Source, Hub }

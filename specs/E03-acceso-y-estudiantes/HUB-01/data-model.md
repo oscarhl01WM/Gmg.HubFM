@@ -20,7 +20,7 @@ El modelo no agrega otros campos de perfil provenientes de HubSpot. Rutas, asign
 
 | Dato implementado | Uso | Restricción o decisión |
 |---|---|---|
-| Identificador de ejecución | Correlaciona la solicitud, el worker y el resultado. | `uniqueidentifier` generado para cada ejecución. |
+| Identificador de ejecución | Correlaciona la solicitud y el resultado. | `uniqueidentifier` generado para cada ejecución. |
 | Estado | Distingue pendiente, en curso, completada, parcial o fallida. | Transiciones implementadas; recuperación tras interrupción pendiente de validación D05. |
 | Fechas de inicio y fin | Permiten conocer el ciclo de la ejecución. | `datetimeoffset` en UTC; la fecha de fin es opcional hasta que termina. |
 | Conteos | Informan creados, contactos actualizados, existentes sin cambios y fallidos. | Valores no negativos por negocio procesado; no representan el total si la lectura quedó incompleta. |

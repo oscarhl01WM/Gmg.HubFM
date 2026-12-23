@@ -2,107 +2,49 @@
 
 HUB-01 fue cerrada por decisión de la persona responsable el 2026-12-22, tras confirmar la sincronización manual local y visualizar datos en la lista. La sincronización y la lectura local están conectadas en Development a la sesión real de Super admin. Las migraciones de estudiantes y ejecuciones se aplicaron en la base local autorizada y se validó el repositorio con datos sintéticos revertidos. Las validaciones de fallos, concurrencia, recuperación y revocación siguen diferidas; el cierre no constituye aprobación de producción. La estrategia de pruebas de integración y extremo a extremo está pendiente; esta guía describe validación funcional manual, no selecciona una herramienta o suite de integración/E2E.
 
-## Prerrequisitos
+## Configuración y validación manual
 
-1. Revisar [plan.md](plan.md), [modelo](data-model.md) y [contratos](contracts/api-y-worker.md). La constitución 4.0.0 autoriza diseñar e implementar el esquema por feature. Las migraciones se aplicaron a la base local autorizada; faltan comprobar concurrencia, recuperación y revocación. D02 conserva validaciones de acceso y mapeo. La programación nocturna y alojamiento siguen en una tarea posterior.
-2. Tener .NET 10, Node compatible con `frontend/package.json`, dependencias del repositorio y una cuenta autorizada. Las pruebas unitarias usan datos sintéticos; utilizar datos reales únicamente con autorización expresa.
-3. Configurar secretos de desarrollo **fuera del repositorio**. User Secrets se asocia al proyecto que consume la credencial: si el worker lee HubSpot, configurar su host; si la API consulta perfiles en vivo, configurar también su host. No pegar la clave en código, documentación, terminal compartida, argumentos ni logs. La identidad del worker ante el Hub es distinta de la clave CRM. Otros ambientes requieren gestor aprobado.
-4. Aprobar el conjunto sintético: negocios activos e históricos elegibles en el pipeline configurado, distintos valores de período de permanencia, un negocio en otro pipeline, dos negocios de un contacto, cero y varios contactos, cambio de contacto y fallos simulados. Preparar los campos de estado solo con el mapeo aprobado, sin filtrar por período.
-5. La lectura de perfil usa el puerto intercambiable con el adaptador directo a HubSpot; el caché previsto para actualización cada dos horas se implementará en una tarea futura y no se habilita en esta guía.
+1. Consultar [plan.md](plan.md) y [contrato](contracts/api-y-worker.md). Las migraciones de estudiantes y ejecuciones ya se aplicaron a la base local autorizada; no se añade una migración en esta refactorización.
+2. Configurar `HubSpot:PipelineId` para el ambiente en `backend/src/Hub.Api/appsettings.*.json` y `HubSpot:ServiceKey` en User Secrets de la API, fuera del repositorio. Véase el [README](../../../README.md). Confirmar la cuenta, el pipeline y los datos autorizados antes de consultar HubSpot. User Secrets no cifra valores; la custodia de otros ambientes queda pendiente.
+3. Iniciar la API en Development con conexión SQL autorizada y el frontend HTTPS con origen permitido. Acceder como Super admin a Administración → Sincronización de datos. La lectura previa y la sincronización consultan HubSpot desde la API; no requieren compilar ni iniciar el worker. La sincronización puede crear identidades o actualizar su contacto; no escribe en HubSpot.
+4. Consultar estado manualmente y verificar resultados. Repetir con datos sintéticos autorizados y comprobar fallo de lectura completa, idempotencia, permisos, concurrencia y recuperación. La confirmación del flujo anterior no valida esta nueva arquitectura.
 
-## Comandos disponibles y comandos futuros
+Los endpoints de inicio y estado siguen disponibles solo en Development. La API usa la búsqueda `2026-09`; si alcanza 10.000 resultados o falla la lectura de páginas/asociaciones, no aplica cambios a estudiantes.
 
-Desde `backend/`, una vez preparadas las dependencias aprobadas:
+Desde `backend/`: `dotnet restore Hub.sln`, `dotnet build Hub.sln --no-restore -m:1` y `dotnet test Hub.sln`. Desde `worker/`: `dotnet restore Hub.SyncWorker.sln`, `dotnet build Hub.SyncWorker.sln --no-restore -m:1` y `dotnet test Hub.SyncWorker.sln`. Desde `frontend/`: `npm run lint`, `npm run test` y `npm run build`.
 
-```bash
-dotnet restore Hub.sln
-dotnet build Hub.sln --no-restore -m:1
-dotnet test Hub.sln
-dotnet run --project src/Hub.Api
-```
+## Pendiente para que el worker funcione al 100 %
 
-Desde `frontend/`:
+- Implementar en la API un endpoint de servicio que invoque el mismo caso de uso, valide la credencial Bearer exclusiva y limite su autorización a iniciar sincronización; mantenerlo deshabilitado hasta contar con configuración segura.
+- Definir generación, custodia, aprovisionamiento, rotación, revocación y responsable de la credencial por ambiente. Configurar HTTPS y verificar que no se registren credenciales. La credencial del Hub es distinta de la clave CRM.
+- Implementar en el worker la llamada autenticada a la API, configuración por ambiente, gestión de errores, resultados y reintentos seguros. No añadir lógica de negocio, acceso a HubSpot ni conexión SQL.
+- Adaptar la persistencia para identificar el origen de servicio: el modelo actual exige `ActorId` de usuario y valida su rol durante la ejecución. Diseñar la autorización continua del servicio y generar migración EF y script SQL idempotente cuando se implemente.
+- Definir alojamiento, horario diario, zona horaria, políticas ante ejecuciones simultáneas y fallos, recuperación, monitoreo y despliegue. Validar con TI y responsables la conectividad y los permisos antes de usar datos reales.
+- Validar el flujo programado completo, credenciales inválidas y revocadas, concurrencia con la ejecución manual, reintentos e idempotencia en ambientes autorizados. Los endpoints actuales son exclusivos de Development y no están listos para ambientes compartidos.
 
-```bash
-npm ci
-npm run lint
-npm run test
-npm run build
-npm run dev
-```
+### Opción temporal futura: cuenta exclusiva del worker
 
-Desde `worker/`, para comprobar la solución independiente:
+Como alternativa sencilla pendiente de implementación, se podría crear una cuenta **Super admin exclusiva para el worker**. El worker iniciaría sesión mediante `POST /api/v1/auth/session` y usaría la cookie recibida para llamar al endpoint manual `POST /api/v1/student-synchronizations`. La API ejecutaría el mismo caso de uso y registraría esa cuenta como iniciadora. El worker seguiría sin lógica de negocio ni acceso a HubSpot o SQL Server.
 
-```bash
-dotnet restore Hub.SyncWorker.sln
-dotnet build Hub.SyncWorker.sln --no-restore -m:1
-dotnet test Hub.SyncWorker.sln
-dotnet run --project src/Hub.SyncWorker -- --preview
-```
+Antes de usar esta opción se debe completar el cambio obligatorio de la contraseña inicial, configurar credenciales independientes por ambiente fuera del repositorio y de los registros, y definir su custodia, rotación y desactivación. La cuenta tendría todos los permisos de Super admin; por ello es una alternativa temporal con mayor alcance del necesario. También se debe resolver cómo cumplir los controles de origen y CSRF existentes sin debilitarlos, configurar HTTPS y validar el flujo y la habilitación de los endpoints fuera de Development.
 
-El comando `--preview` consulta HubSpot y muestra solo conteos agregados; no escribe en HubSpot ni crea o actualiza estudiantes. Una lectura incompleta termina con código `2` y no se presenta como completa. La API usa `--preview-json` para la lectura y `--sync-json` para recibir los candidatos de sincronización por un canal privado. La ejecución programada no está configurada.
+Esta opción no está implementada ni sustituye la dirección prevista de una credencial de servicio limitada a iniciar sincronizaciones. Si se usa, debe acordarse cuándo retirarla y desactivar la cuenta al habilitar dicha credencial.
 
-### Lectura y sincronización desde la interfaz local
+## Resultado histórico de pruebas con datos simulados
 
-1. Revisar `base-de-datos/003-hub-01-estudiantes.sql` y `base-de-datos/004-hub-01-ejecuciones.sql` junto con sus migraciones EF. Aplicarlos en orden solo a una base de pruebas autorizada, después de confirmar el servidor, la base y los prerrequisitos de autenticación conforme a `base-de-datos/README.md`. La API no aplica migraciones al arrancar.
-2. Con la service key configurada en User Secrets del worker, compilar desde `worker/` con `dotnet build Hub.SyncWorker.sln --no-restore -m:1`. La API y el proceso hijo deben ejecutarse con el usuario del sistema que configuró esos secretos.
-3. Iniciar la API en Development con una conexión autorizada a esa base. Iniciar el frontend con HTTPS y un origen incluido en `Cors:AllowedOrigins`, y configurar `NEXT_PUBLIC_HUB_API_URL` con la dirección HTTPS de la API. La cookie del Hub exige HTTPS; revisar las instrucciones de AUTH para la configuración local.
-4. Iniciar sesión con una cuenta Super admin y abrir Administración → Sincronización de datos. **Ejecutar lectura** solo consulta HubSpot; **Sincronizar datos** crea estudiantes nuevos o actualiza exclusivamente el ID de contacto cuando corresponde. La operación no escribe en HubSpot. Usar datos de prueba autorizados.
-
-Los endpoints de este incremento están registrados solo en Development. La sincronización adquiere un bloqueo de aplicación de SQL Server, conserva resultados por ejecución y vuelve a comprobar la cuenta antes de cada cambio. La aplicación de migraciones, la concurrencia real y el recorrido completo requieren validación en la base autorizada.
-
-### Pipeline por ambiente
-
-El worker lee `HubSpot:PipelineId` desde `appsettings.json` y el archivo correspondiente a `DOTNET_ENVIRONMENT`. Si la variable no está definida, usa `Development`. Los archivos del proyecto están en `worker/src/Hub.SyncWorker/`:
-
-El Hub usa únicamente el pipeline SoyCambio configurado para cada ambiente. La configuración existente conserva los valores indicados por el responsable; antes de habilitar operaciones reales, confirmar que el ID configurado identifica el pipeline previsto en la cuenta de cada ambiente. No se consultan otros pipelines para validar negocios activos.
-
-| Ambiente | Archivo | ID configurado |
-|---|---|---|
-| Development | `appsettings.Development.json` | `default` |
-| Staging | `appsettings.Staging.json` | `default` |
-| Production | `appsettings.Production.json` | `713763098` |
-
-El ID es configurable y no es una credencial; no incluir la service key en estos archivos. El archivo base deja el ID vacío para evitar usar un valor de otro ambiente cuando falte configuración. El worker valida el ID antes de leer User Secrets o consultar HubSpot y muestra en la salida el ambiente y el pipeline seleccionados. Tras editar un archivo, ejecutar `dotnet run` para que se copie al directorio de ejecución; el proceso debe reiniciarse para leer cambios.
-
-Desde `worker/`, para elegir un ambiente explícitamente:
-
-```bash
-DOTNET_ENVIRONMENT=Staging dotnet run --project src/Hub.SyncWorker -- --preview
-DOTNET_ENVIRONMENT=Production dotnet run --project src/Hub.SyncWorker -- --preview
-```
-
-La service key se configura por separado. Seleccionar otro ambiente no cambia automáticamente la cuenta de HubSpot de la clave; usar la credencial autorizada para la cuenta correspondiente. Los mecanismos de secretos y despliegue de Staging y Production permanecen sujetos a la decisión de TI.
-
-### User Secrets en desarrollo
-
-El proyecto worker ya tiene un identificador propio de User Secrets. Desde `worker/`, configurar la clave en una terminal **zsh** local, sin escribirla en el historial ni pasarla como argumento del proceso:
-
-```bash
-read -rs 'hubspotPreviewKey?Service key: '
-printf '\n'
-export HUBSPOT_PREVIEW_KEY="$hubspotPreviewKey"
-python3 -c 'import json, os; print(json.dumps({"HubSpot:ServiceKey": os.environ["HUBSPOT_PREVIEW_KEY"]}))' | dotnet user-secrets set --project src/Hub.SyncWorker/Hub.SyncWorker.csproj
-unset HUBSPOT_PREVIEW_KEY hubspotPreviewKey
-```
-
-Después ejecutar `dotnet run --project src/Hub.SyncWorker -- --preview`. El worker carga `HubSpot:ServiceKey` mediante el proveedor de User Secrets y la envía como credencial Bearer; no imprime la clave ni la incluye en argumentos. Usar una cuenta y datos autorizados, y no compartir el secreto en conversaciones o registros. User Secrets no cifra sus valores; en Development la API usa el mismo identificador de almacén que el worker para la lectura de perfiles. Otros ambientes requieren una configuración de secretos aprobada.
-
-El lector usa la API de HubSpot `2026-09`: busca negocios no archivados por pipeline y no consulta los archivados. La búsqueda de HubSpot admite hasta 10.000 resultados por consulta: si alcanza ese umbral la prueba informa lectura incompleta, sin aplicar un límite de negocio ni afirmar que obtuvo todos los registros. Si no pueden recuperarse propiedades o asociaciones de los negocios incluidos también informa lectura incompleta. La revisión de conflictos de activos solo abarca el pipeline indicado y no sustituye la validación global de identidad.
-
-## Resultado de pruebas con datos simulados
+Tras la refactorización se ejecutaron `dotnet test Hub.sln --no-restore -m:1` (310 pruebas aprobadas) y `dotnet test Hub.SyncWorker.sln --no-restore -m:1` (1 prueba aprobada, que verifica que el disparador está deshabilitado). Estas pruebas no sustituyen la validación funcional con SQL Server y HubSpot autorizados.
 
 - Backend: 223 pruebas unitarias aprobadas con `dotnet test Hub.sln --no-restore`.
 - Worker: 70 pruebas unitarias aprobadas con `dotnet test Hub.SyncWorker.sln --no-restore`.
 - Frontend: 58 pruebas aprobadas, `npm run lint` y `npm run build` completados.
 
-Las pruebas unitarias anteriores usan dobles y no validan todos los escenarios en navegador. Con autorización del responsable se aplicaron las migraciones EF `Hub01Students` y `Hub01SyncRun` en `HubFM` de `localhost,1433`; se comprobó la creación de una identidad, la repetición sin cambios, la actualización del contacto, la estabilidad del ID local, dos negocios con el mismo contacto, el rechazo de negocios duplicados y el registro de una ejecución con cuenta sintética. Los registros sintéticos se revirtieron en una transacción. La persona responsable confirmó que la sincronización manual funciona localmente y mostró la lista con datos de HubSpot, incluida una coordinación resuelta; esto no valida por sí solo todos los campos o casos del perfil. La concurrencia, recuperación, revocación y los casos extremos siguen sin validarse; véanse [tasks.md](tasks.md) y [plan.md](plan.md).
+Las pruebas unitarias anteriores corresponden a la arquitectura anterior y usan dobles. Con autorización del responsable se aplicaron las migraciones EF `Hub01Students` y `Hub01SyncRun` en la base local; se comprobó la persistencia básica con datos sintéticos revertidos. La persona responsable confirmó el flujo manual anterior y mostró la lista con datos de HubSpot. Esa confirmación no valida el flujo refactorizado; concurrencia, recuperación, revocación y casos extremos siguen pendientes. Véanse [tasks.md](tasks.md) y [plan.md](plan.md).
 
 ## Escenarios funcionales posteriores a la implementación
 
 | Escenario | Acción con datos sintéticos | Resultado esperado |
 |---|---|---|
-| Inicio y autorización | Super admin inicia desde el Hub; otro usuario intenta iniciar y consultar. | El worker realmente inicia y el Super admin ve estado y conteos; la API rechaza accesos no autorizados. Comprobar la política de revocación aprobada en D05. |
+| Inicio y autorización | Super admin inicia desde el Hub; otro usuario intenta iniciar y consultar. | La API inicia la sincronización y el Super admin ve estado y conteos; la API rechaza accesos no autorizados. Comprobar la política de revocación aprobada en D05. |
 | Pérdida de permisos durante la ejecución | Desactivar la cuenta iniciadora o quitarle Super admin después de que se haya aplicado al menos un cambio; repetir antes del primer cambio. | La ejecución se detiene antes del siguiente cambio, conserva los cambios guardados, informa el resultado incompleto y no cuenta negocios no procesados. |
 | Cierre o vencimiento de sesión | Cerrar o dejar vencer la sesión que inició la sincronización, manteniendo activa la cuenta con rol Super admin. | La ejecución continúa y produce su resultado; se sigue aplicando la regla de pérdida de permisos si cambia la cuenta. |
 | Filtro y páginas | Sincronizar más de una página con negocios del pipeline acordado y otro pipeline. | Solo procesa los elegibles del pipeline indicado; página incompleta no se presenta como éxito completo. |
