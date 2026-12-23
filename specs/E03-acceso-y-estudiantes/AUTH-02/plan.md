@@ -103,7 +103,7 @@ backend/tests/Hub.UnitTests/            # Casos de política/servicio en impleme
 base-de-datos/
 ├── Migraciones/                        # Migración EF, designer y snapshot
 └── 005-auth-02-permisos-y-eventos.sql  # Siguiente a 004-hub-01-ejecuciones.sql
-frontend/src/app/users/
+frontend/src/app/admin/users/
 ├── users-page.tsx
 └── users-page.test.tsx                 # Pruebas de UI en implementación
 frontend/src/shared/components/

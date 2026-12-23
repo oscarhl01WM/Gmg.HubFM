@@ -1,4 +1,4 @@
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 export type CoverageView = "owned" | "received" | "all";
 export type CoverageStatus = "Scheduled" | "Active" | "Expired" | "Revoked";

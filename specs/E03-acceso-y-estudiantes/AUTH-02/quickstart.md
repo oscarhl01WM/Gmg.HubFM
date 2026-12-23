@@ -24,7 +24,7 @@ Desde `frontend/`:
 npm run dev
 ```
 
-Abrir la ruta local `/users` con una sesión de Super admin. La API es la autoridad; esconder un control en navegador no se considera validación de seguridad.
+Abrir la ruta local `/admin/users` con una sesión de Super admin. La API es la autoridad; esconder un control en navegador no se considera validación de seguridad.
 
 ## Escenarios manuales
 

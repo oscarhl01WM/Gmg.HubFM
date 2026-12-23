@@ -27,6 +27,7 @@ public sealed class AccountFreshnessTests
         Assert.NotNull(account);
         Assert.NotSame(stale, account);
         Assert.Equal(UserAccountStatus.Deactivated, account.Status);
+        Assert.True(account.CanEditAcrossPortfolios);
         Assert.Equal(EntityState.Detached, db.Entry(account).State);
         Assert.Equal(UserAccountStatus.Active, stale.Status);
     }
@@ -72,6 +73,7 @@ public sealed class AccountFreshnessTests
         Assert.Equal(EntityState.Modified, updated.State);
         Assert.Equal("new-hash", updated.Entity.PasswordHash);
         Assert.Equal(UserAccountStatus.Active, updated.Entity.Status);
+        Assert.True(updated.Entity.CanEditAcrossPortfolios);
     }
 
     private static HubDbContext CreateContext(Guid accountId, UserAccountStatus status = UserAccountStatus.Deactivated)
@@ -118,7 +120,7 @@ public sealed class AccountFreshnessTests
             table.Columns.Add("PasswordHash", typeof(string));
             table.Columns.Add("Role", typeof(int));
             table.Columns.Add("Status", typeof(int));
-            table.Rows.Add(accountId, false, DateTimeOffset.UnixEpoch, DBNull.Value, "person@example.test",
+            table.Rows.Add(accountId, true, DateTimeOffset.UnixEpoch, DBNull.Value, "person@example.test",
                 false, "synthetic-hash", (int)UserRole.Coordination, (int)status);
             return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(table.CreateDataReader()));
         }

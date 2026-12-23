@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ManualSyncAccess } from "./manual-sync-access";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
-jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 
 afterEach(() => jest.resetAllMocks());
 

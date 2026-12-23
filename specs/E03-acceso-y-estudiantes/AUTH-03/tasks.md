@@ -40,7 +40,7 @@ description: "Tareas de implementación de AUTH-03"
 - [X] T012 Generar y revisar `base-de-datos/006-auth-03-coberturas.sql` idempotente desde la migración anterior hasta la nueva, o elegir el siguiente consecutivo disponible si cambió, y comparar el SQL con `base-de-datos/Migraciones/HubDbContextModelSnapshot.cs` sin aplicarlo a entornos compartidos.
 - [X] T013 Crear `backend/src/Hub.Business/Coverages/LocalDateProvider.cs` usando `backend/src/Hub.Business/Identity/IClock.cs` para fecha de `America/Costa_Rica` del servidor; propagar fallo de zona sin autorizar por cobertura ni usar zona del cliente.
 - [X] T014 Definir DTO, resultados, contratos de repositorio y de unidad de trabajo en `backend/src/Hub.Business/Coverages/CoverageContracts.cs` según `specs/E03-acceso-y-estudiantes/AUTH-03/contracts/coberturas.md` y `specs/E03-acceso-y-estudiantes/AUTH-03/contracts/autorizacion-auditoria.md`; incluir respuesta paginada con `items`, `page`, `pageSize`, `totalCount` calculado solo sobre resultados autorizados y filtrados, estado temporal, suspensión, versión opaca e historial acotado por actor.
-- [X] T015 Implementar cliente y tipos HTTP reutilizados por ambas vistas en `frontend/src/shared/coverage/coverage-client.ts`, usando `frontend/src/shared/utils/api-client.ts` y el contrato de `specs/E03-acceso-y-estudiantes/AUTH-03/contracts/coberturas.md`; tratar las fechas como texto civil.
+- [X] T015 Implementar cliente y tipos HTTP reutilizados por ambas vistas en `frontend/src/shared/coverage/coverage-client.ts`, usando `frontend/src/shared/utils/api-client/api-client.ts` y el contrato de `specs/E03-acceso-y-estudiantes/AUTH-03/contracts/coberturas.md`; tratar las fechas como texto civil.
 
 **Punto de control**: antes de las historias, las interfaces y campos comunes están definidos y la migración y su SQL representan el mismo cambio. No se aplica la base automáticamente.
 
@@ -71,7 +71,7 @@ description: "Tareas de implementación de AUTH-03"
 - [X] T029 [US1] Integrar el `CoverageId` seleccionado en `backend/src/Hub.Business/Authorization/BusinessAuthorizationService.cs` y `backend/src/Hub.Repositories/Identity/SecurityEventRepository.cs`; diferenciar decisión permitida de cambio de negocio confirmado y dejar operativo el contrato transaccional para futuros consumidores sin afirmar una mutación real inexistente.
 - [X] T030 [US1] Registrar servicios, repositorio, lector real de cobertura y reloj en `backend/src/Hub.Api/Program.cs`; conservar la sesión, la validación de Origin y la exigencia de cambio de contraseña existentes.
 - [X] T031 [US1] Implementar página, formulario, lista propia y estilos en `frontend/src/app/coverage/page.tsx`, `frontend/src/app/coverage/coverage-page.tsx`, `frontend/src/app/coverage/owned-coverages.tsx` y `frontend/src/app/coverage/coverage.module.css`; conectar el cliente, confirmación, estados, error y `409` accesibles sin convertir fechas al huso del navegador.
-- [X] T032 [US1] Actualizar `frontend/src/shared/components/session-navigation.tsx` y `frontend/src/shared/components/session-navigation.test.tsx` para mostrar Cobertura temporal solo a Coordinación con sesión válida y sin cambio de contraseña pendiente; conservar reglas de Super admin y navegación existente.
+- [X] T032 [US1] Actualizar `frontend/src/shared/components/session-navigation/session-navigation.tsx` y `frontend/src/shared/components/session-navigation/session-navigation.test.tsx` para mostrar Cobertura temporal solo a Coordinación con sesión válida y sin cambio de contraseña pendiente; conservar reglas de Super admin y navegación existente.
 
 **Punto de control**: historia 1 verificable por sí sola con sustitutos y contextos sintéticos. Una decisión de autorización no demuestra que se haya realizado una mutación de negocio.
 
@@ -103,14 +103,14 @@ description: "Tareas de implementación de AUTH-03"
 ### Pruebas de historia 3
 
 - [X] T038 [P] [US3] Crear `backend/tests/Hub.UnitTests/Coverages/AdminCoverageTests.cs` para lista global, candidatas cubiertas en todos los estados aprobados, delegadas activas, administración por Super admin, historial, conflicto concurrente y rechazo de gestión global por Coordinación; crear pruebas directas de consultas globales, candidatas e historial en `backend/tests/Hub.UnitTests/Coverages/AdminCoverageRepositoryTests.cs`.
-- [X] T039 [P] [US3] Crear `frontend/src/app/users/coverages-panel.test.tsx` para selección de cartera y delegada, administración global, validación de fechas, confirmación, errores, `409` y acceso por rol.
+- [X] T039 [P] [US3] Crear `frontend/src/app/admin/users/coverages-panel.test.tsx` para selección de cartera y delegada, administración global, validación de fechas, confirmación, errores, `409` y acceso por rol.
 
 ### Implementación de historia 3
 
 - [X] T040 [US3] Extender `backend/src/Hub.Business/Coverages/ManageCoverageService.cs` y `backend/src/Hub.Repositories/Coverages/CoverageRepository.cs` con administración global, historial y candidatas cubiertas para Super admin, incluida cuenta cubierta `Active`, `Deactivated`, `PendingInitialPassword` o `PendingReactivation`; mantener elegibilidad de delegada y controles transaccionales.
 - [X] T041 [US3] Extender `backend/src/Hub.Api/Controllers/CoveragesController.cs` con `view=all`, candidatas de cubierta e historial global según `specs/E03-acceso-y-estudiantes/AUTH-03/contracts/coberturas.md`; validar Super admin en servidor, conservar respuestas y no conceder administración global por permiso transversal; documentar también estas operaciones y respuestas en OpenAPI.
-- [X] T042 [US3] Implementar `frontend/src/app/users/coverages-panel.tsx` y `frontend/src/app/users/coverages-panel.module.css`, reutilizando `frontend/src/shared/coverage/coverage-client.ts`, con administración global, historial, confirmación, paginación y conflicto accesibles.
-- [X] T043 [US3] Integrar el panel global en `frontend/src/app/users/users-page.tsx`, actualizar `frontend/src/app/users/users-page.test.tsx` y el rótulo en `frontend/src/shared/components/session-navigation.tsx` a Usuarios y coberturas sin habilitar la vista global a Coordinación.
+- [X] T042 [US3] Implementar `frontend/src/app/admin/users/coverages-panel.tsx` y `frontend/src/app/admin/users/coverages-panel.module.css`, reutilizando `frontend/src/shared/coverage/coverage-client.ts`, con administración global, historial, confirmación, paginación y conflicto accesibles.
+- [X] T043 [US3] Integrar la navegación al panel global desde `frontend/src/app/admin/users/users-page.tsx`, actualizar `frontend/src/app/admin/users/users-page.test.tsx` y el rótulo en `frontend/src/shared/components/session-navigation/session-navigation.tsx` a Usuarios y coberturas sin habilitar la vista global a Coordinación.
 
 **Punto de control**: el panel global es verificable con cuentas y carteras sintéticas; los cambios administrativos quedan auditados y la cubierta conserva sus facultades sobre registros creados por Super admin.
 

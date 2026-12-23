@@ -28,7 +28,7 @@ public sealed class CoordinationBusinessAuthorizationTests
         var coordinator = fixture.AddAccount(UserRole.Coordination);
 
         var decision = await fixture.AuthorizeAsync(coordinator.Id, ProtectedBusinessAction.Mutate,
-            Guid.NewGuid(), BusinessLifecycleState.Active, coordinator.Id);
+            Guid.NewGuid(), BusinessLifecycleState.Active, coordinator.Id, new DateOnly(2026, 12, 22));
 
         Assert.Equal(new AuthorizationDecision(true, AuthorizationBasis.OwnPortfolio, AuthorizationReasonCode.Allowed), decision);
         Assert.Equal(AuthorizationBasis.OwnPortfolio, Assert.Single(fixture.Events).AuthorizationBasis);

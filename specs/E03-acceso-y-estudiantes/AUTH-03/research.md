@@ -38,7 +38,7 @@
 
 **Decisión**: Añadir API autenticada versionada para coberturas, con vistas propia, recibida y global; candidatas acotadas por rol y estado, sin exponer `GET /api/v1/admin/users` a Coordinación. Reutilizar navegación, sesión, cliente y estilos existentes, y crear vista de Coordinación y panel global dentro de Usuarios. El servidor obtiene actor de sesión y valida cada registro; no acepta actor, permisos, estado ni fecha actual desde el cliente. El contrato explícito y sus errores preceden el trabajo en paralelo.
 
-**Fundamento**: `UsersController` solo permite SuperAdmin; `session-navigation.tsx` y `api-client.ts` ya ofrecen patrones de sesión, navegación y cookies. `current-user.ts` contiene una identidad ficticia de desarrollo y no es fuente autorizable.
+**Fundamento**: `UsersController` solo permite SuperAdmin; `session-navigation.tsx` y `frontend/src/shared/utils/api-client/api-client.ts` ya ofrecen patrones de sesión, navegación y cookies. `current-user.ts` contiene una identidad ficticia de desarrollo y no es fuente autorizable.
 
 **Alternativas**: Mostrar todo el directorio administrativo a Coordinación revela datos innecesarios; solo ocultar botones no autoriza el servidor. IA, escrituras CRM y notificaciones no forman parte del alcance.
 

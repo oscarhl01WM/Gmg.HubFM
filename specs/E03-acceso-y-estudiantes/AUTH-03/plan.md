@@ -87,9 +87,9 @@ backend/tests/Hub.UnitTests/                                   # nuevas unidades
 base-de-datos/Migraciones/                                    # migración, diseñador y snapshot
 base-de-datos/006-auth-03-coberturas.sql                      # nombre sujeto a secuencia
 frontend/src/app/coverage/                                    # nueva vista de Coordinación
-frontend/src/app/users/                                       # administración global
-frontend/src/shared/components/session-navigation.tsx          # navegación por rol compartida
-frontend/src/shared/utils/api-client.ts                       # reutilizar; cambiar solo si necesario
+frontend/src/app/admin/users/                                 # administración global
+frontend/src/shared/components/session-navigation/session-navigation.tsx # navegación por rol compartida
+frontend/src/shared/utils/api-client/api-client.ts            # reutilizar; cambiar solo si necesario
 frontend/src/shared/                                           # promover solo piezas realmente usadas por ambas vistas
 ```
 

@@ -56,7 +56,7 @@ npm run build
 
 ## Estructura
 
-- `frontend/src/app`: rutas y composición de Next.js.
+- `frontend/src/app`: rutas y composición de Next.js, organizadas en `admin`, `coordination` y `shared`. Usuarios se encuentra en `/admin/users`; inicio de sesión y cambio o recuperación de contraseña están bajo `/shared`. Las URL anteriores redirigen a su nueva ubicación.
 - `frontend/src/shared`: componentes y utilidades verdaderamente compartidos.
 - `backend/src/Hub.Api`: interfaz HTTP, controladores y configuración de la API.
 - `backend/src/Hub.Business`: servicios, casos de uso, lógica, DTOs y contratos de repositorio.
@@ -71,13 +71,23 @@ La dirección de dependencias del backend es `Api → Business/Repositories`, `R
 
 El modo de acceso propio por correo válido y contraseña está confirmado, sin restricción de dominio ni control institucional adicional de API. Las funcionalidades incorporan autorización de servidor antes de exponer operaciones protegidas. No incluir secretos en archivos versionados. `frontend/.env.example` contiene solo configuración local no secreta.
 
-Entity Framework Core con SQL Server implementa el esquema de las funcionalidades aprobadas; las conexiones reales y la aplicación en ambientes compartidos requieren validación institucional. El procedimiento de migraciones está en [base-de-datos/README.md](base-de-datos/README.md). Application Insights, Docker y despliegue se incorporarán en una etapa posterior.
+Entity Framework Core con el proveedor SQL Server aprobado por TI implementa el esquema de las funcionalidades aprobadas; las conexiones reales y la aplicación en ambientes compartidos requieren validación institucional. El procedimiento de migraciones está en [base-de-datos/README.md](base-de-datos/README.md). Application Insights, Docker y despliegue se incorporarán en una etapa posterior. El backend ya consulta HubSpot para leer perfiles y sincronizar identidades; no se incluye integración de IA.
 
 ## Cobertura temporal de cartera
 
 Coordinación puede administrar las coberturas de su cartera y consultar las recibidas en **Cobertura temporal**; Super admin administra todas desde **Usuarios y coberturas**. Las fechas civiles se evalúan en Costa Rica con extremos inclusivos. El sistema informa coberturas programadas, vigentes, vencidas o revocadas y si están suspendidas. Una versión desactualizada o una cobertura ya revocada produce conflicto `409` y requiere revisar la información actual antes de volver a guardar.
 
 Los cambios de cobertura conservan historial y auditoría. Las decisiones de Coordinación usan una única base en orden de cartera propia, permiso transversal y cobertura vigente más reciente. Una decisión autorizada no prueba que se haya realizado un cambio de negocio: la integración de cambios reales depende del propietario local P-06 y de las funciones consumidoras. La retención P-12 sigue pendiente y no se configura purga automática. La migración y el script idempotente de AUTH-03 deben revisarse y aplicarse únicamente en una base autorizada; ver [guía de validación](specs/E03-acceso-y-estudiantes/AUTH-03/quickstart.md).
+
+### Service key de HubSpot en desarrollo local
+
+La API toma la credencial desde la configuración `HubSpot:ServiceKey` y la envía a HubSpot como token Bearer. Para desarrollo local, guárdala en User Secrets desde la raíz del repositorio:
+
+```bash
+dotnet user-secrets set "HubSpot:ServiceKey" "<TU_SERVICE_KEY>" --project backend/src/Hub.Api/Hub.Api.csproj
+```
+
+Después inicia la API con el perfil `Development` como se indica en «Arranque local». User Secrets guarda el valor fuera del repositorio; no agregues la clave a `appsettings*.json`, al código ni a archivos `.env` versionados. El worker local también lee `HubSpot:ServiceKey` desde User Secrets y comparte el mismo `UserSecretsId` que la API.
 
 ## Trabajo por funcionalidades
 

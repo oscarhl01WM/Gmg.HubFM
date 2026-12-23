@@ -87,7 +87,7 @@ Los errores siguen las convenciones existentes (`{ "message": "..." }` cuando co
 ## Interfaz
 
 - `frontend/src/app/coverage/`: vista Coordinación, con secciones de coberturas de su cartera y recibidas; la cubierta puede consultar el historial de sus coberturas, incluidas las revocadas. No agregar indicador adicional de conteo de coberturas otorgadas ni ofrecer controles de edición en recibidas.
-- `frontend/src/app/users/`: presentar administración global de coberturas dentro de Usuarios y coberturas para Super admin; la vista no se muestra a Coordinación. El menú de Coordinación muestra Cobertura temporal, no la vista de administración global.
+- `frontend/src/app/admin/users/`: presentar administración global de coberturas dentro de Usuarios y coberturas para Super admin; la vista no se muestra a Coordinación. El menú de Coordinación muestra Cobertura temporal, no la vista de administración global.
 - Reutilizar cliente y sesión reales; nunca usar la identidad ficticia de `current-user.ts` para autorizar. Fecha como texto civil, no convertir en hora local del navegador.
 - Mostrar los instantes UTC del historial en hora local. Si una mutación se confirma pero falla la recarga posterior, informar ambos resultados para evitar confundirla con una operación fallida.
 - Evitar envíos simultáneos de creación desde el mismo formulario; al completarse o fallar la solicitud, permitir una nueva creación. Esto no impide crear deliberadamente coberturas solapadas.
