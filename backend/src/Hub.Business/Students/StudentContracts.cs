@@ -2,8 +2,17 @@ using Hub.Models.Students;
 
 namespace Hub.Business.Students;
 
-public sealed record StudentProfile(string? FirstName, string? Identification, string? Specialty,
-    string? CoordinatorEmail, bool? CoordinatorActive, string? CoordinatorName = null);
+public sealed record StudentProfile(string? FirstName, string? LastName, string? Identification,
+    string? Email, string? Phone, string? Specialty, string? CoordinatorEmail, bool? CoordinatorActive,
+    string? CoordinatorName = null, string? CoordinatorId = null);
+
+/// <summary>Identidad de owner de HubSpot disponible únicamente dentro del servidor.</summary>
+public sealed record StudentOwner(string Id, string? Name, string? Email);
+
+public interface IStudentOwnerLookup
+{
+    Task<StudentOwner?> FindByEmailAsync(string email, CancellationToken cancellationToken);
+}
 
 public sealed record StudentReference(Guid Id, string HubspotDealId, string HubspotContactId);
 

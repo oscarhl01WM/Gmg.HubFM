@@ -56,7 +56,7 @@ public sealed class GetStudentProfileTests
         bool? active, string? email, int matchingAccounts)
     {
         var dependencies = new Dependencies { Allowed = true, Matches = matchingAccounts,
-            Profile = new("Nombre", "synthetic-id", "Área", email, active) };
+            Profile = new("Nombre", null, "synthetic-id", null, null, "Área", email, active) };
         var result = await new GetStudentProfileService(dependencies, dependencies, dependencies)
             .GetAsync("actor", "student", default);
 
@@ -94,7 +94,8 @@ public sealed class GetStudentProfileTests
         public bool FailProfile { get; init; }
         public int Matches { get; init; } = 1;
         public StudentIdentity? Identity { get; set; } = new("deal", "contact");
-        public StudentProfile Profile { get; init; } = new("Nombre", "synthetic-id", "Área", "coord@example.test", true);
+        public StudentProfile Profile { get; init; } = new("Nombre", null, "synthetic-id", null, null,
+            "Área", "coord@example.test", true);
         public int AuthorizationChecks { get; private set; }
         public int IdentityReads { get; private set; }
         public int ProfileReads { get; private set; }

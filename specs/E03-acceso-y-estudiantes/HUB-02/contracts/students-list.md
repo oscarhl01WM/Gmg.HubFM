@@ -13,8 +13,10 @@ Lista paginada de negocios de SoyCambio sincronizados. Requiere sesión válida 
 |---|---|---|
 | `state` | texto | Opcional; `Activo` por omisión. Valores admitidos: `Activo`, `Egresado`, `Excluido`, `Retiro voluntario`. Es el filtro en la sección separada de la tabla. |
 | `page` | entero | Opcional; inicia en `1`. Tamaño actual: 20 filas. |
-| `search` | texto | Opcional. Búsqueda parcial sin distinguir mayúsculas/minúsculas en todos los valores de las columnas visibles. Se aplica al conjunto completo filtrado antes de paginar. |
+| `filters[{column}]` | mapa de texto | Opcional. Un filtro independiente por columna textual visible, por ejemplo `filters[name]`, `filters[identification]` y `filters[specialty]`. Cada valor se busca parcialmente y sin distinguir mayúsculas/minúsculas. Los filtros informados se combinan con AND antes de paginar. |
 | `coordination` | texto | Opcional; etiqueta visible elegida en el encabezado de la columna de coordinación. La API traduce la etiqueta a owner(s) dentro del servidor. No representa una regla de autorización. |
+
+Los filtros de texto incluyen las columnas visibles nombre y apellido (`name`), cédula (`identification`) y especialidad (`specialty`). Al agregar una columna textual visible, se admite la clave camelCase de su propiedad; las claves que no correspondan a columnas visibles se rechazan con `400 Bad Request`. Coordinación conserva el selector por etiqueta y no se agrega un filtro de texto para esa columna. Los valores vacíos se ignoran.
 
 La omisión de `coordination` depende del rol: Coordinación resuelve el correo de su cuenta autenticada mediante el endpoint de owners y filtra por el `id` devuelto, comparándolo con `deal.coordinador_a_cargo`; Super admin no aplica filtro de coordinación inicial. Una selección explícita permite a ambos roles elegir otra coordinación conforme a ACC-02/03. Un valor vacío equivale a parámetro omitido.
 
@@ -41,9 +43,9 @@ La API no acepta un correo de usuario ni IDs de HubSpot desde la UI. Para resolv
 }
 ```
 
-El identificador de `items` es local y opaco. Los datos de identidad y perfil provienen de `contact.firstname`, `contact.lastname`, `contact.cedula`, `deal.especialidad` y `deal.coordinador_a_cargo`; el estado proviene de `deal.estado`. Solo se exponen los campos visibles aprobados. `coordinationOptions` contiene etiquetas visibles distintas disponibles para el filtro, independientemente del estado seleccionado. `selectedCoordination` devuelve la etiqueta del filtro de coordinación efectivamente aplicado; es `null` cuando no hay filtro aplicado, como en la carga inicial de Super admin.
+El identificador de `items` es local y opaco. Los datos visibles de lista provienen de `contact.firstname`, `contact.lastname`, `contact.cedula`, `deal.especialidad_tecnico` (con fallback a `deal.especialidad`) y `deal.coordinador_a_cargo`; el estado proviene de `deal.estado`. El correo y teléfono se exponen únicamente en el endpoint de ficha, desde `contact.correo` y `contact.telefono_celular`. Solo se exponen los campos aprobados. `coordinationOptions` contiene etiquetas visibles distintas disponibles para el filtro, independientemente del estado seleccionado. `selectedCoordination` devuelve la etiqueta del filtro de coordinación efectivamente aplicado; es `null` cuando no hay filtro aplicado, como en la carga inicial de Super admin.
 
-La API aplica estado, coordinación y búsqueda de forma conjunta antes de seleccionar la página. La búsqueda incluye el nombre completo, cédula, especialidad, coordinación y cualquier columna visible futura; las propiedades que no se presentan en la tabla no se añaden a la búsqueda. Los marcadores visuales «No disponible» no son valores de origen para búsqueda.
+La API aplica estado, coordinación y filtros de columna de forma conjunta antes de seleccionar la página. Cada filtro de texto compara solo su columna visible; los valores visibles que se agreguen en el futuro tendrán su propio filtro. Los marcadores visuales «No disponible» no son valores de origen para filtrar.
 
 ### Errores
 
@@ -56,10 +58,10 @@ Los errores siguen ProblemDetails/mensajes sanitizados; no incluyen correos, IDs
 
 ## `GET /api/v1/students/{studentId}/profile`
 
-Consulta de solo lectura de un estudiante existente mediante su ID local opaco. Requiere la misma autenticación y autorización por rol/registro que la lista. Devuelve los campos visibles de perfil confirmados, incluido apellido y nombre completo; no devuelve identificadores CRM ni permite editar.
+Consulta de solo lectura de un estudiante existente mediante su ID local opaco. Requiere la misma autenticación y autorización por rol/registro que la lista. Devuelve nombre completo, cédula, especialidad, coordinación, correo y teléfono; no devuelve identificadores CRM ni permite editar. Correo y teléfono se incluyen solo en la ficha, no en la respuesta de lista.
 
 ## Validaciones requeridas durante HUB-02
 
 - Confirmar con configuración autorizada que el endpoint de owners permite buscar por el correo de la identidad autenticada y que el `id` resultante coincide con `deal.coordinador_a_cargo`.
 - Confirmar permisos, estado, propiedades, asociaciones y valores reales de coordinación sin registrar datos personales.
-- Comprobar owner ausente/no único y fallos CRM, filtro inicial por rol, selector de coordinación, filtro de estado separado, búsqueda previa a paginación y nombre completo.
+- Comprobar owner ausente/no único y fallos CRM, filtro inicial por rol, selector de coordinación, filtro de estado separado, filtros por columna antes de paginar, especialidad con fallback, nombre completo, correo y teléfono de la ficha.

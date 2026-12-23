@@ -14,11 +14,17 @@ public sealed class StudentsController(StudentDirectoryService students) : Contr
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string state = "Activo", [FromQuery] int page = 1,
+        [FromQuery(Name = "filters")] Dictionary<string, string>? filters = null,
+        [FromQuery] string? coordination = null,
         CancellationToken cancellationToken = default)
     {
         if (!TryRole(out var role)) return Forbid();
-        try { return Ok(await students.ListAsync(role, state, page, cancellationToken)); }
-        catch (ArgumentException) { return BadRequest(new { message = "Revisa el estado y la página solicitados." }); }
+        var authenticatedEmail = HttpContext.Items["AuthenticatedEmail"] as string;
+        try
+        {
+            return Ok(await students.ListAsync(role, state, page, filters, coordination, authenticatedEmail, cancellationToken));
+        }
+        catch (ArgumentException) { return BadRequest(new { message = "Revisa el estado, la página y los filtros solicitados." }); }
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception) { return Problem(statusCode: 503, title: "No fue posible consultar los estudiantes."); }
