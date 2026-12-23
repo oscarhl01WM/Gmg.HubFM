@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createCoverageClient, CoverageApiError, type Coverage, type CoveragePerson } from "@/shared/coverage/coverage-client";
 import { CoverageHistoryPanel } from "@/shared/coverage/coverage-history";
 
@@ -19,6 +19,8 @@ export function OwnedCoverages() {
   const [editEnd, setEditEnd] = useState("");
   const [conflicted, setConflicted] = useState(false);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const creatingRef = useRef(false);
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     const result = await client.list("owned", page, 50);
@@ -53,13 +55,17 @@ export function OwnedCoverages() {
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (creatingRef.current) return;
     if (!delegateId || !start || !end || start > end) { setMessage("Selecciona una persona y un rango de fechas válido."); return; }
+    creatingRef.current = true;
+    setCreating(true);
     try {
       await client.create({ delegateAccountId: delegateId, startDate: start, endDate: end });
       setMessage("Cobertura creada.");
       setDelegateId(""); setStart(""); setEnd("");
       if (page === 1) await load().catch(() => setMessage("Cobertura creada, pero no fue posible actualizar la lista.")); else setPage(1);
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo crear la cobertura."); }
+    finally { creatingRef.current = false; setCreating(false); }
   }
 
   function beginEdit(item: Coverage) {
@@ -86,7 +92,7 @@ export function OwnedCoverages() {
       const current = await client.get(editing.id);
       setEditing(current); setConflicted(false);
       setMessage(`Versión actual: ${current.startDate} a ${current.endDate}. Revisa las fechas que deseas guardar.`);
-      await load();
+      await load().catch(() => setMessage("La cobertura se recargó, pero no fue posible actualizar la lista. Revisa las fechas consultadas antes de guardar."));
     } catch { setMessage("No fue posible recargar la cobertura."); }
   }
 
@@ -117,7 +123,7 @@ export function OwnedCoverages() {
       <input id="coverage-start" type="date" value={start} onChange={event => setStart(event.target.value)} required />
       <label htmlFor="coverage-end">Fecha de fin</label>
       <input id="coverage-end" type="date" value={end} onChange={event => setEnd(event.target.value)} required />
-      <button type="submit">Crear cobertura</button>
+      <button type="submit" disabled={creating}>Crear cobertura</button>
     </form>
     {items.length === 0 ? <p>No hay coberturas para tu cartera.</p> :
       <div className="table-scroll"><table><thead><tr><th>Persona delegada</th><th>Otorgada por</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -136,6 +142,7 @@ export function OwnedCoverages() {
     {historyId && <CoverageHistoryPanel key={historyId} coverageId={historyId} onClose={() => setHistoryId(null)} />}
     {editing && <form className="hub-form" onSubmit={event => void saveDates(event)}>
       <h3>Editar cobertura de {editing.delegate.label}</h3>
+      <p>Fechas consultadas: {editing.startDate} a {editing.endDate}</p>
       <label htmlFor="coverage-edit-start">Nuevo inicio</label><input id="coverage-edit-start" type="date" value={editStart} onChange={event => setEditStart(event.target.value)} required />
       <label htmlFor="coverage-edit-end">Nuevo fin</label><input id="coverage-edit-end" type="date" value={editEnd} onChange={event => setEditEnd(event.target.value)} required />
       {conflicted && <button type="button" onClick={() => void reloadEditing()}>Recargar cobertura</button>}

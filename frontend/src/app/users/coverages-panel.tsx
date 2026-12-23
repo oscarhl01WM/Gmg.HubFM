@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createCoverageClient, CoverageApiError, type Coverage, type CoveragePerson, type CoverageStatus } from "@/shared/coverage/coverage-client";
 import { CoverageHistoryPanel } from "@/shared/coverage/coverage-history";
 import styles from "./coverages-panel.module.css";
@@ -24,6 +24,8 @@ export function CoveragesPanel() {
   const [editEnd, setEditEnd] = useState("");
   const [conflicted, setConflicted] = useState(false);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const creatingRef = useRef(false);
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     const data = await client.list("all", page, 50); setItems(data.items); setTotal(data.totalCount);
@@ -70,12 +72,16 @@ export function CoveragesPanel() {
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (creatingRef.current) return;
     if (!ownerId || !delegateId || !start || !end || start > end) { setMessage("Selecciona las coordinaciones y un rango válido."); return; }
+    creatingRef.current = true;
+    setCreating(true);
     try {
       await client.create({ coveredAccountId: ownerId, delegateAccountId: delegateId, startDate: start, endDate: end });
       setMessage("Cobertura creada."); setOwnerId(""); setDelegateId(""); setStart(""); setEnd("");
       if (page === 1) await load().catch(() => setMessage("Cobertura creada, pero no fue posible actualizar la lista.")); else setPage(1);
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo crear la cobertura."); }
+    finally { creatingRef.current = false; setCreating(false); }
   }
 
   async function changeDates(event: React.FormEvent<HTMLFormElement>) {
@@ -95,7 +101,8 @@ export function CoveragesPanel() {
     if (!editing) return;
     try {
       const current = await client.get(editing.id); setEditing(current); setConflicted(false);
-      setMessage(`Versión actual: ${current.startDate} a ${current.endDate}. Revisa las fechas que deseas guardar.`); await load();
+      setMessage(`Versión actual: ${current.startDate} a ${current.endDate}. Revisa las fechas que deseas guardar.`);
+      await load().catch(() => setMessage("La cobertura se recargó, pero no fue posible actualizar la lista. Revisa las fechas consultadas antes de guardar."));
     } catch { setMessage("No fue posible recargar la cobertura."); }
   }
 
@@ -125,7 +132,7 @@ export function CoveragesPanel() {
       </select>
       <label htmlFor="admin-coverage-start">Fecha de inicio</label><input id="admin-coverage-start" type="date" value={start} onChange={event => setStart(event.target.value)} required />
       <label htmlFor="admin-coverage-end">Fecha de fin</label><input id="admin-coverage-end" type="date" value={end} onChange={event => setEnd(event.target.value)} required />
-      <button type="submit">Crear cobertura</button>
+      <button type="submit" disabled={creating}>Crear cobertura</button>
     </form>
     {items.length === 0 ? <p>No hay coberturas registradas.</p> : <div className="table-scroll"><table>
       <thead><tr><th>Coordinación cubierta</th><th>Delegada</th><th>Otorgada por</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -136,6 +143,7 @@ export function CoveragesPanel() {
       </td></tr>)}</tbody></table></div>}
     <div aria-label="Paginación global"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>Anterior</button><span> Página {page} </span><button type="button" disabled={page * 50 >= total} onClick={() => setPage(value => value + 1)}>Siguiente</button></div>
     {editing && <form className="hub-form" onSubmit={event => void changeDates(event)}><h3>Editar cobertura de {editing.covered.label}</h3>
+      <p>Fechas consultadas: {editing.startDate} a {editing.endDate}</p>
       <label htmlFor="admin-coverage-edit-start">Nuevo inicio</label><input id="admin-coverage-edit-start" type="date" value={editStart} onChange={event => setEditStart(event.target.value)} required />
       <label htmlFor="admin-coverage-edit-end">Nuevo fin</label><input id="admin-coverage-edit-end" type="date" value={editEnd} onChange={event => setEditEnd(event.target.value)} required />
       {conflicted && <button type="button" onClick={() => void reloadEditing()}>Recargar cobertura</button>}

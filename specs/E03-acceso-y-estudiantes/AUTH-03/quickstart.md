@@ -55,6 +55,8 @@ Las pruebas unitarias de AUTH-03 deben cubrir los límites, ramas de autorizaci�
 
 **Correcciones posteriores a la revisión del PR**: se verificaron 303 pruebas del backend y 103 del frontend, además de lint y revisión de tipos del frontend. Se cubrieron el rechazo de versiones obsoletas con fechas sin cambios, las fechas previas de revocación, el historial de la cartera propia y los fallos al recargar después de mutaciones confirmadas. T048 quedó validada en SQL local con los límites indicados arriba.
 
+**Segunda revisión del PR**: se verificaron 109 pruebas del frontend, lint y revisión de tipos. Las pruebas cubren envíos repetidos durante una creación pendiente, reintentos tras fallo y creación posterior deliberada; también comprueban que, después de un conflicto, las fechas recuperadas permanezcan visibles si falla la lista y que el guardado siga bloqueado si no se puede recuperar la cobertura.
+
 ### Trazabilidad de requisitos
 
 | Requisitos | Evidencia disponible y límite |
