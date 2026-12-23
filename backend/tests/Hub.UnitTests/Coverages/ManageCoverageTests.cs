@@ -73,6 +73,11 @@ public sealed class ManageCoverageTests
         var revoked = await f.Service.RevokeAsync(owner.Id, id, new(edited.Value!.Version), default);
         Assert.Equal(CoverageResultCode.Success, revoked.Code);
         Assert.Equal("Revoked", revoked.Value!.TemporalStatus);
+        var revocation = f.Changes.Last();
+        Assert.Equal(Start.AddDays(-2), revocation.PreviousStartDate);
+        Assert.Equal(End, revocation.PreviousEndDate);
+        Assert.Equal(revocation.PreviousStartDate, revocation.NewStartDate);
+        Assert.Equal(revocation.PreviousEndDate, revocation.NewEndDate);
         var rejected = await f.Service.UpdateDatesAsync(owner.Id, id, new(Start, End, revoked.Value.Version), default);
         Assert.Equal(CoverageResultCode.Conflict, rejected.Code);
         Assert.Equal(3, f.Changes.Count);
@@ -113,6 +118,22 @@ public sealed class ManageCoverageTests
         Assert.Equal(CoverageResultCode.Conflict, result.Code);
         Assert.Equal(Start, Assert.Single(f.Coverages).StartDate);
         Assert.Single(f.Changes);
+    }
+
+    [Fact]
+    public async Task StaleVersionIsRejectedEvenWhenDatesMatchCurrentValues()
+    {
+        var f = new CoverageTestFixture();
+        var owner = f.AddAccount();
+        var delegated = f.AddAccount();
+        var created = await f.Service.CreateAsync(owner.Id, new(null, delegated.Id, Start, End), default);
+
+        var result = await f.Service.UpdateDatesAsync(owner.Id, created.Value!.Id, new(Start, End, "Ag=="), default);
+
+        Assert.Equal(CoverageResultCode.Conflict, result.Code);
+        Assert.Equal(0, f.ExpectedVersionChecks);
+        Assert.Single(f.Changes);
+        Assert.Single(f.Events);
     }
 
     [Fact]

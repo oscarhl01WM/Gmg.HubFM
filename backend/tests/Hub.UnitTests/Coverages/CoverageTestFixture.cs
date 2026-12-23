@@ -14,6 +14,7 @@ internal sealed class CoverageTestFixture : IUserAccountRepository, ICoverageRep
     public List<Coverage> Coverages { get; } = [];
     public List<CoverageChange> Changes { get; } = [];
     public List<SecurityEvent> Events { get; } = [];
+    public int ExpectedVersionChecks { get; private set; }
     public ManageCoverageService Service => new(this, this, this, this, this, new LocalDateProvider(this));
     public UserAccount AddAccount(UserRole role = UserRole.Coordination, UserAccountStatus status = UserAccountStatus.Active)
     {
@@ -49,7 +50,7 @@ internal sealed class CoverageTestFixture : IUserAccountRepository, ICoverageRep
     }
     public Task AddAsync(Coverage coverage, CancellationToken cancellationToken) { typeof(Coverage).GetProperty(nameof(Coverage.RowVersion))!.SetValue(coverage, new byte[] { 1 }); Coverages.Add(coverage); return Task.CompletedTask; }
     public Task AddChangeAsync(CoverageChange change, CancellationToken cancellationToken) { Changes.Add(change); return Task.CompletedTask; }
-    public void SetExpectedVersion(Coverage coverage, byte[] version) { if (!coverage.RowVersion.SequenceEqual(version)) throw new DbUpdateConcurrencyException(); }
+    public void SetExpectedVersion(Coverage coverage, byte[] version) { ExpectedVersionChecks++; if (!coverage.RowVersion.SequenceEqual(version)) throw new DbUpdateConcurrencyException(); }
     public async Task<CoverageResult<T>> ExecuteAsync<T>(Func<CancellationToken, Task<CoverageResult<T>>> operation, CancellationToken cancellationToken)
     {
         try { return await operation(cancellationToken); }

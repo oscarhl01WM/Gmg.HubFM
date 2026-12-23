@@ -44,12 +44,16 @@ Las pruebas unitarias de AUTH-03 deben cubrir los límites, ramas de autorizaci�
 
 - Backend: `dotnet test Hub.sln --no-restore` completó 301 pruebas unitarias; se observó el aviso preexistente `xUnit2031` en `CrossPortfolioEditControllerTests.cs`.
 - Frontend: `npm run lint`, `npm run test` (98 pruebas), `npx tsc --noEmit --incremental false` y `npm run build` completaron correctamente.
-- EF Core: `migrations has-pending-model-changes` con `Hub.Migrations.csproj` confirmó que el modelo coincide con el snapshot. El script `006-auth-03-coberturas.sql` se generó para el intervalo idempotente desde `Auth02AuthorizationAudit` hasta `Auth03Coverages` y se revisó junto con la migración. La referencia de cobertura en eventos es nullable para conservar los anteriores. No se aplicó el script ni se modificó una base.
+- EF Core: `migrations has-pending-model-changes` con `Hub.Migrations.csproj` confirmó que el modelo coincide con el snapshot. El script `006-auth-03-coberturas.sql` se generó para el intervalo idempotente desde `Auth02AuthorizationAudit` hasta `Auth03Coverages` y se revisó junto con la migración. La referencia de cobertura en eventos es nullable para conservar los anteriores. En esta primera revisión no se aplicó el script; los resultados posteriores en SQL local se detallan abajo.
 - OpenAPI generado en Development: se contrastaron los siete pares ruta/método de coberturas, parámetros, cuerpos, paginación, esquemas y respuestas 200, 201, 400, 401, 403, 404 y 409 según corresponda. La API temporal se inició con un destino local ficticio; consultar OpenAPI no requirió conexión a SQL.
 - Las pruebas unitarias cubren gestión y consulta por roles, fechas, selección de cobertura, auditoría y conflictos simulados. La comprobación de acceso directo, accesibilidad y adaptación visual en un entorno completo todavía requiere sesiones y datos de prueba autorizados; las pruebas de componentes no certifican por sí solas la experiencia completa.
-- **Pendiente T048**: en una base de pruebas autorizada ejecutar y repetir la migración idempotente, contrastar esquema e historial y probar carreras reales de edición, revocación y cambio de rol, además de rollback de auditoría. Sin esa ejecución no se afirma validación de concurrencia ni transacciones SQL reales.
+- **T048 — SQL local autorizado**: se aplicó `006-auth-03-coberturas.sql` en `HubFM` de `.\SQLEXPRESS`, con las cuatro migraciones anteriores presentes; el historial quedó con cinco migraciones y se conservaron los seis eventos existentes. Una segunda ejecución no modificó el esquema ni los conteos. No se insertaron cuentas ni coberturas de prueba en `HubFM`.
+- En una base temporal aislada de la misma instancia, con cuentas sintéticas y contextos EF independientes, se comprobaron edición simultánea, versión obsoleta con fechas iguales, carrera de edición/revocación, bloqueo durante cambio de rol, suspensión y restitución por estado, e historial de revocación. Se forzó un fallo después de escribir auditoría y se verificó el rollback SQL de creación y edición. La base y los archivos temporales se eliminaron al terminar.
+- La primera carrera reprodujo un interbloqueo SQL `1205` envuelto por EF que no se traducía a conflicto. Se corrigió la búsqueda de la excepción anidada y se reprodujo un interbloqueo controlado para confirmar que devuelve conflicto y revierte la mutación. Las pruebas usaron directamente servicios y repositorios; no verifican sesiones HTTP ni interacción visual desde dos navegadores.
 - **Pendiente AUTH-03-AC03 y P-06**: la selección y el evento de autorización se verifican con contextos sintéticos; falta validar el vínculo con una mutación real confirmada cuando existan propietario local y consumidor transaccional. P-12 continúa pendiente, sin purga.
 - **Pendiente SC-004**: no se realizó una evaluación representativa de al menos diez participantes; no se afirma el objetivo de nueve de cada diez en menos de tres minutos.
+
+**Correcciones posteriores a la revisión del PR**: se verificaron 303 pruebas del backend y 103 del frontend, además de lint y revisión de tipos del frontend. Se cubrieron el rechazo de versiones obsoletas con fechas sin cambios, las fechas previas de revocación, el historial de la cartera propia y los fallos al recargar después de mutaciones confirmadas. T048 quedó validada en SQL local con los límites indicados arriba.
 
 ### Trazabilidad de requisitos
 
@@ -57,11 +61,11 @@ Las pruebas unitarias de AUTH-03 deben cubrir los límites, ramas de autorizaci�
 |------------|-------------------------------|
 | FR-001–FR-002 | Casos de gestión propia/global, participantes, cuentas pendientes y rangos en pruebas unitarias y componentes. |
 | FR-003–FR-004, FR-007 | Evaluación sintética de cartera, fechas inclusivas, estado y solapamientos; falta la integración con cambios reales por P-06. |
-| FR-005–FR-006 | Revocación, historial, fechas y conflictos probados con sustitutos; concurrencia SQL real pendiente. |
+| FR-005–FR-006 | Revocación, historial, fechas y conflictos probados con sustitutos y carreras controladas en SQL local; interacción con sesiones HTTP y navegadores pendiente. |
 | FR-008–FR-009 | Componentes y navegación por rol, listas recibidas y controles de servidor; validación de acceso directo con sesiones reales pendiente. |
-| FR-010–FR-012 | Pruebas de decisión, prioridad, referencia, elegibilidad y rollback simulado; auditoría transaccional real pendiente. |
+| FR-010–FR-012 | Pruebas de decisión, prioridad, referencia y elegibilidad; rollback de creación y edición comprobado en SQL local. Integración de cambios reales de negocio pendiente por P-06. |
 | FR-013–FR-014 | Política sintética de negocio histórico y componentes adaptables; falta comprobación manual de accesibilidad y pantallas con usuarios. |
 | AUTH-03-AC01 | Designación y vigencia inclusiva verificadas por pruebas unitarias; edición real de estudiantes pendiente del propietario local P-06 y el consumidor. |
-| AUTH-03-AC02 | Vencimiento y revocación verificados en el evaluador sintético; la comprobación sobre edición real y carreras SQL permanece pendiente. |
+| AUTH-03-AC02 | Vencimiento y revocación verificados en el evaluador sintético y carrera de revocación en SQL local; la comprobación sobre edición real permanece pendiente. |
 | AUTH-03-AC03 | La decisión registra la cobertura seleccionada y permite identificar a su creador; asociarla a un cambio de negocio confirmado queda pendiente de P-06 y el consumidor transaccional. |
-| AUTH-03-AC04 | Gestión y auditoría de Super admin verificadas mediante pruebas unitarias; validación transaccional en SQL con datos y sesiones autorizados pendiente. |
+| AUTH-03-AC04 | Gestión de Super admin verificada mediante pruebas unitarias; transacciones de cobertura y auditoría comprobadas en SQL con cuentas sintéticas de Coordinación. Validación manual con sesión HTTP de Super admin pendiente. |

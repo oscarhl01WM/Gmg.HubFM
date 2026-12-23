@@ -2,7 +2,8 @@
 
 **Rama**: `OH_AUTH-03_Delegar_cobertura_temporal_cartera`  
 **Creada**: 2026-12-23  
-**Estado**: Implementación y pruebas unitarias realizadas; validaciones con SQL, consumidores reales y evaluación de usabilidad pendientes  
+**Estado**: Implementación y validaciones unitarias y SQL locales realizadas; consumidores reales y evaluación de usabilidad pendientes
+
 **Entrada**: AUTH-03 y AUTH-03-AC01–AC04 del backlog; ACC-05–ACC-08 y decisiones de AUTH-02.
 
 ## Clarifications

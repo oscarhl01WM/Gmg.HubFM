@@ -12,12 +12,13 @@ describe("coberturas de mi cartera", () => {
   const revoke = jest.fn();
   const changeDates = jest.fn();
   const get = jest.fn();
+  const history = jest.fn();
   beforeEach(() => {
     jest.clearAllMocks();
     list.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 0 });
     candidates.mockResolvedValue({ items: [{ id: "delegate", label: "delegate@example.test" }], page: 1, pageSize: 50, totalCount: 1 });
     create.mockResolvedValue({ id: "coverage" });
-    mockedClient.mockReturnValue({ list, candidates, create, revoke, changeDates, get } as unknown as ReturnType<typeof createCoverageClient>);
+    mockedClient.mockReturnValue({ list, candidates, create, revoke, changeDates, get, history } as unknown as ReturnType<typeof createCoverageClient>);
   });
 
   it("creates a coverage with calendar dates and a session-derived portfolio", async () => {
@@ -29,6 +30,43 @@ describe("coberturas de mi cartera", () => {
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
     await waitFor(() => expect(create).toHaveBeenCalledWith({ delegateAccountId: "delegate", startDate: "2026-12-01", endDate: "2026-12-05" }));
+  });
+
+  it("reports successful creation when refreshing the list fails", async () => {
+    list.mockResolvedValueOnce({ items: [], page: 1, pageSize: 50, totalCount: 0 }).mockRejectedValueOnce(new Error("red"));
+    render(<OwnedCoverages />);
+    await screen.findByText("delegate@example.test");
+    fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
+    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    expect(await screen.findByText("Cobertura creada, pero no fue posible actualizar la lista.")).toBeInTheDocument();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a successful date change when refreshing the list fails", async () => {
+    const item = { id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "owner", label: "owner@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" };
+    list.mockResolvedValueOnce({ items: [item], page: 1, pageSize: 50, totalCount: 1 }).mockRejectedValueOnce(new Error("red"));
+    changeDates.mockResolvedValue({ ...item, endDate: "2026-12-08" });
+    render(<OwnedCoverages />);
+    fireEvent.click(await screen.findByRole("button", { name: "Editar fechas" }));
+    fireEvent.change(screen.getByLabelText("Nuevo fin"), { target: { value: "2026-12-08" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar fechas" }));
+    expect(await screen.findByText("Fechas actualizadas, pero no fue posible actualizar la lista.")).toBeInTheDocument();
+    expect(changeDates).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the owner inspect a coverage history with local timestamps", async () => {
+    const item = { id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "owner", label: "owner@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Revoked", suspended: false, version: "AQ==" };
+    list.mockResolvedValue({ items: [item], page: 1, pageSize: 50, totalCount: 1 });
+    history.mockResolvedValue({ items: [{ id: "event", action: "Revoked", occurredAtUtc: "2026-01-01T00:00:00Z", actor: item.createdBy, previousStartDate: item.startDate, previousEndDate: item.endDate, newStartDate: item.startDate, newEndDate: item.endDate, securityEventId: "event" }], page: 1, pageSize: 50, totalCount: 1 });
+    const localDate = new Date("2026-01-01T00:00:00Z").toLocaleString("es-CR", { dateStyle: "short", timeStyle: "short" });
+    render(<OwnedCoverages />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver historial" }));
+    expect(await screen.findByText(new RegExp(localDate))).toHaveTextContent("Revocación");
+    expect(history).toHaveBeenCalledWith("coverage", 1, 50);
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar historial" }));
+    expect(screen.queryByRole("heading", { name: "Historial de cobertura" })).not.toBeInTheDocument();
   });
 
   it("reports an empty list", async () => {

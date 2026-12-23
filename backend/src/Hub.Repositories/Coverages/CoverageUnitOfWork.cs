@@ -31,7 +31,7 @@ public sealed class CoverageUnitOfWork(HubDbContext db) : ICoverageUnitOfWork
             db.ChangeTracker.Clear();
             return CoverageResult<T>.Failure(CoverageResultCode.Conflict, "La cobertura cambió. Actualiza y revisa antes de guardar.");
         }
-        catch (Exception ex) when (ex is SqlException { Number: 1205 } || ex.InnerException is SqlException { Number: 1205 })
+        catch (Exception ex) when (IsDeadlock(ex))
         {
             await transaction.RollbackAsync(CancellationToken.None);
             db.ChangeTracker.Clear();
@@ -43,5 +43,14 @@ public sealed class CoverageUnitOfWork(HubDbContext db) : ICoverageUnitOfWork
             db.ChangeTracker.Clear();
             throw;
         }
+    }
+
+    private static bool IsDeadlock(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is SqlException { Number: 1205 }) return true;
+        }
+        return false;
     }
 }

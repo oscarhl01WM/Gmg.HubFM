@@ -68,6 +68,21 @@ public sealed class CoverageTransactionTests
         var result = await new CoverageUnitOfWork(db).ExecuteAsync<CoverageDto>(token => throw new DbUpdateConcurrencyException(), default);
         Assert.Equal(CoverageResultCode.Conflict, result.Code);
     }
+
+    [Fact]
+    public async Task UnitOfWorkDoesNotTreatOtherWrappedFailuresAsDeadlocks()
+    {
+        var options = new DbContextOptionsBuilder<HubDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
+        await using var db = new HubDbContext(options);
+        var error = new InvalidOperationException("write failed", new DbUpdateException("database failed", new TimeoutException()));
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CoverageUnitOfWork(db).ExecuteAsync<CoverageDto>(_ => throw error, default));
+
+        Assert.Same(error, thrown);
+        Assert.Empty(db.ChangeTracker.Entries());
+    }
     private sealed class FailingEventSink : ISecurityEventSink
     {
         public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken) => throw new InvalidOperationException("audit unavailable");

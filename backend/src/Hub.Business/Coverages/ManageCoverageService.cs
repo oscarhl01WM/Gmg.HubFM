@@ -56,6 +56,8 @@ public sealed class ManageCoverageService(
             if (coverage.RevokedAtUtc.HasValue) return CoverageResult<CoverageDto>.Failure(CoverageResultCode.Conflict, "La cobertura ya fue revocada.");
             if (request.StartDate is null || request.EndDate is null || request.StartDate > request.EndDate || !TryVersion(request.Version, out var version))
                 return CoverageResult<CoverageDto>.Failure(CoverageResultCode.Invalid, "Revisa las fechas y la versión de la cobertura.");
+            if (!coverage.RowVersion.SequenceEqual(version))
+                return CoverageResult<CoverageDto>.Failure(CoverageResultCode.Conflict, "La cobertura cambió. Actualiza y revisa antes de guardar.");
             coverages.SetExpectedVersion(coverage, version);
             var previousStart = coverage.StartDate;
             var previousEnd = coverage.EndDate;
@@ -87,7 +89,8 @@ public sealed class ManageCoverageService(
             coverage.Revoke(actor.Id, clock.UtcNow);
             var securityEvent = Event(actor, SecurityEventAction.CoverageRevoked, coverage.Id);
             await events.WriteAsync(securityEvent, token);
-            await coverages.AddChangeAsync(CoverageChange.Create(coverage, actor.Id, securityEvent.Id, clock.UtcNow, CoverageChangeAction.Revoked), token);
+            await coverages.AddChangeAsync(CoverageChange.Create(coverage, actor.Id, securityEvent.Id, clock.UtcNow,
+                CoverageChangeAction.Revoked, coverage.StartDate, coverage.EndDate), token);
             return await MapResultAsync(coverage, true, token);
         }, cancellationToken);
         if (result.Code == CoverageResultCode.NotAuthorized)

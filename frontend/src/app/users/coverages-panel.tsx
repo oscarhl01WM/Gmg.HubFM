@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createCoverageClient, CoverageApiError, type Coverage, type CoverageHistory, type CoveragePerson, type CoverageStatus } from "@/shared/coverage/coverage-client";
+import { createCoverageClient, CoverageApiError, type Coverage, type CoveragePerson, type CoverageStatus } from "@/shared/coverage/coverage-client";
+import { CoverageHistoryPanel } from "@/shared/coverage/coverage-history";
 import styles from "./coverages-panel.module.css";
 
 const labels: Record<CoverageStatus, string> = { Scheduled: "Programada", Active: "Vigente", Expired: "Vencida", Revoked: "Revocada" };
-const historyLabels: Record<string, string> = { Created: "Creación", DatesChanged: "Cambio de fechas", Revoked: "Revocación" };
 
 export function CoveragesPanel() {
   const client = useMemo(() => createCoverageClient(), []);
@@ -24,9 +24,6 @@ export function CoveragesPanel() {
   const [editEnd, setEditEnd] = useState("");
   const [conflicted, setConflicted] = useState(false);
   const [historyId, setHistoryId] = useState<string | null>(null);
-  const [history, setHistory] = useState<CoverageHistory[]>([]);
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyTotal, setHistoryTotal] = useState(0);
 
   const load = useCallback(async () => {
     const data = await client.list("all", page, 50); setItems(data.items); setTotal(data.totalCount);
@@ -36,7 +33,7 @@ export function CoveragesPanel() {
     let active = true;
     void client.list("all", page, 50).then(result => {
       if (active) { setItems(result.items); setTotal(result.totalCount); }
-    }).catch(() => { if (active) setMessage("No fue posible cargar las coberturas."); });
+    }).catch(() => { if (active) setMessage(previous => previous === "Cobertura creada." ? "Cobertura creada, pero no fue posible actualizar la lista." : "No fue posible cargar las coberturas."); });
     return () => { active = false; };
   }, [client, page]);
 
@@ -71,22 +68,13 @@ export function CoveragesPanel() {
     return () => { active = false; };
   }, [client, ownerId]);
 
-  useEffect(() => {
-    let active = true;
-    if (!historyId) return;
-    void client.history(historyId, historyPage, 50).then(result => {
-      if (active) { setHistory(result.items); setHistoryTotal(result.totalCount); }
-    }).catch(() => { if (active) setMessage("No fue posible cargar el historial."); });
-    return () => { active = false; };
-  }, [client, historyId, historyPage]);
-
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ownerId || !delegateId || !start || !end || start > end) { setMessage("Selecciona las coordinaciones y un rango válido."); return; }
     try {
       await client.create({ coveredAccountId: ownerId, delegateAccountId: delegateId, startDate: start, endDate: end });
       setMessage("Cobertura creada."); setOwnerId(""); setDelegateId(""); setStart(""); setEnd("");
-      if (page === 1) await load(); else setPage(1);
+      if (page === 1) await load().catch(() => setMessage("Cobertura creada, pero no fue posible actualizar la lista.")); else setPage(1);
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo crear la cobertura."); }
   }
 
@@ -95,7 +83,8 @@ export function CoveragesPanel() {
     if (!editing?.version || !editStart || !editEnd || editStart > editEnd) { setMessage("Indica un rango de fechas válido."); return; }
     try {
       await client.changeDates(editing.id, { startDate: editStart, endDate: editEnd, version: editing.version });
-      setEditing(null); setMessage("Fechas actualizadas."); await load();
+      setEditing(null); setMessage("Fechas actualizadas.");
+      await load().catch(() => setMessage("Fechas actualizadas, pero no fue posible actualizar la lista."));
     } catch (error) {
       if (error instanceof CoverageApiError && error.status === 409) { setConflicted(true); setMessage("La cobertura cambió. Recarga y revisa la versión actual antes de guardar."); }
       else setMessage(error instanceof Error ? error.message : "No se pudieron cambiar las fechas.");
@@ -112,7 +101,10 @@ export function CoveragesPanel() {
 
   async function revoke(item: Coverage) {
     if (!item.version || !window.confirm("¿Confirmas revocar esta cobertura?")) return;
-    try { await client.revoke(item.id, item.version); setMessage("Cobertura revocada."); await load(); }
+    try {
+      await client.revoke(item.id, item.version); setMessage("Cobertura revocada.");
+      await load().catch(() => setMessage("Cobertura revocada, pero no fue posible actualizar la lista."));
+    }
     catch (error) {
       setMessage(error instanceof CoverageApiError && error.status === 409 ? "La cobertura cambió. Recarga y revisa antes de continuar." : error instanceof Error ? error.message : "No se pudo revocar la cobertura.");
       if (error instanceof CoverageApiError && error.status === 409) await load().catch(() => undefined);
@@ -138,7 +130,7 @@ export function CoveragesPanel() {
     {items.length === 0 ? <p>No hay coberturas registradas.</p> : <div className="table-scroll"><table>
       <thead><tr><th>Coordinación cubierta</th><th>Delegada</th><th>Otorgada por</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
       <tbody>{items.map(item => <tr key={item.id}><td>{item.covered.label}</td><td>{item.delegate.label}</td><td>{item.createdBy.label}</td><td>{item.startDate}</td><td>{item.endDate}</td><td>{labels[item.temporalStatus]}{item.suspended ? " · Suspendida" : ""}</td><td>
-        <button type="button" onClick={() => { setHistoryId(item.id); setHistoryPage(1); setHistory([]); }}>Ver historial</button>
+        <button type="button" onClick={() => setHistoryId(item.id)}>Ver historial</button>
         {item.temporalStatus !== "Revoked" && <><button type="button" onClick={() => { setEditing(item); setEditStart(item.startDate); setEditEnd(item.endDate); setConflicted(false); }}>Editar fechas</button>
           <button type="button" onClick={() => void revoke(item)}>Revocar</button></>}
       </td></tr>)}</tbody></table></div>}
@@ -149,10 +141,6 @@ export function CoveragesPanel() {
       {conflicted && <button type="button" onClick={() => void reloadEditing()}>Recargar cobertura</button>}
       <button type="submit" disabled={conflicted || editing.temporalStatus === "Revoked"}>Guardar fechas</button><button type="button" onClick={() => setEditing(null)}>Cancelar</button>
     </form>}
-    {historyId && <section aria-labelledby="coverage-history-heading"><h3 id="coverage-history-heading">Historial de cobertura</h3>
-      {history.length === 0 ? <p>No hay cambios para mostrar.</p> : <ul>{history.map(item => <li key={item.id}>{item.occurredAtUtc} · {item.actor.label} · {historyLabels[item.action] ?? "Cambio"} · {item.previousStartDate ?? "—"} a {item.previousEndDate ?? "—"} → {item.newStartDate} a {item.newEndDate}</li>)}</ul>}
-      <button type="button" disabled={historyPage === 1} onClick={() => setHistoryPage(value => value - 1)}>Historial anterior</button><span> Página {historyPage} </span><button type="button" disabled={historyPage * 50 >= historyTotal} onClick={() => setHistoryPage(value => value + 1)}>Historial siguiente</button>
-      <button type="button" onClick={() => setHistoryId(null)}>Cerrar historial</button>
-    </section>}
+    {historyId && <CoverageHistoryPanel key={historyId} coverageId={historyId} onClose={() => setHistoryId(null)} />}
   </section>;
 }

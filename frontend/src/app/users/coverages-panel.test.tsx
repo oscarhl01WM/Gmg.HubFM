@@ -25,6 +25,19 @@ describe("administración global de coberturas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
     await waitFor(() => expect(create).toHaveBeenCalledWith({ coveredAccountId: "owner", delegateAccountId: "delegate", startDate: "2026-12-01", endDate: "2026-12-05" }));
   });
+  it("reports successful creation if the global list cannot be refreshed", async () => {
+    list.mockResolvedValueOnce({ items: [], page: 1, pageSize: 50, totalCount: 0 }).mockRejectedValueOnce(new Error("red"));
+    render(<CoveragesPanel />);
+    await screen.findByText("owner@example.test");
+    fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
+    await screen.findByText("delegate@example.test");
+    fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
+    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    expect(await screen.findByText("Cobertura creada, pero no fue posible actualizar la lista.")).toBeInTheDocument();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
   it("shows empty global list", async () => {
     render(<CoveragesPanel />);
     expect(await screen.findByText("No hay coberturas registradas.")).toBeInTheDocument();
@@ -35,6 +48,18 @@ describe("administración global de coberturas", () => {
     const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
     try { render(<CoveragesPanel />); fireEvent.click(await screen.findByRole("button", { name: "Revocar" })); expect(revoke).not.toHaveBeenCalled(); }
     finally { confirm.mockRestore(); }
+  });
+  it("reports a successful revocation when refreshing the list fails", async () => {
+    const item = { id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "admin", label: "admin@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" };
+    list.mockResolvedValueOnce({ items: [item], page: 1, pageSize: 50, totalCount: 1 }).mockRejectedValueOnce(new Error("red"));
+    revoke.mockResolvedValue({ ...item, temporalStatus: "Revoked" });
+    const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      render(<CoveragesPanel />);
+      fireEvent.click(await screen.findByRole("button", { name: "Revocar" }));
+      expect(await screen.findByText("Cobertura revocada, pero no fue posible actualizar la lista.")).toBeInTheDocument();
+      expect(revoke).toHaveBeenCalledTimes(1);
+    } finally { confirm.mockRestore(); }
   });
   it("shows the administrative history", async () => {
     const item = { id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "admin", label: "admin@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" };

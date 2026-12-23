@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createCoverageClient, CoverageApiError, type Coverage, type CoveragePerson } from "@/shared/coverage/coverage-client";
+import { CoverageHistoryPanel } from "@/shared/coverage/coverage-history";
 
 export function OwnedCoverages() {
   const client = useMemo(() => createCoverageClient(), []);
@@ -17,6 +18,7 @@ export function OwnedCoverages() {
   const [editStart, setEditStart] = useState("");
   const [editEnd, setEditEnd] = useState("");
   const [conflicted, setConflicted] = useState(false);
+  const [historyId, setHistoryId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await client.list("owned", page, 50);
@@ -28,7 +30,7 @@ export function OwnedCoverages() {
     let active = true;
     void client.list("owned", page, 50).then(result => {
       if (active) { setItems(result.items); setTotal(result.totalCount); }
-    }).catch(() => { if (active) setMessage("No fue posible cargar las coberturas."); });
+    }).catch(() => { if (active) setMessage(previous => previous === "Cobertura creada." ? "Cobertura creada, pero no fue posible actualizar la lista." : "No fue posible cargar las coberturas."); });
     return () => { active = false; };
   }, [client, page]);
 
@@ -56,7 +58,7 @@ export function OwnedCoverages() {
       await client.create({ delegateAccountId: delegateId, startDate: start, endDate: end });
       setMessage("Cobertura creada.");
       setDelegateId(""); setStart(""); setEnd("");
-      if (page === 1) await load(); else setPage(1);
+      if (page === 1) await load().catch(() => setMessage("Cobertura creada, pero no fue posible actualizar la lista.")); else setPage(1);
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo crear la cobertura."); }
   }
 
@@ -69,7 +71,8 @@ export function OwnedCoverages() {
     if (!editing?.version || !editStart || !editEnd || editStart > editEnd) { setMessage("Indica un rango de fechas válido."); return; }
     try {
       await client.changeDates(editing.id, { startDate: editStart, endDate: editEnd, version: editing.version });
-      setEditing(null); setMessage("Fechas actualizadas."); await load();
+      setEditing(null); setMessage("Fechas actualizadas.");
+      await load().catch(() => setMessage("Fechas actualizadas, pero no fue posible actualizar la lista."));
     } catch (error) {
       if (error instanceof CoverageApiError && error.status === 409) {
         setConflicted(true); setMessage("La cobertura cambió. Recarga y revisa la versión actual antes de guardar.");
@@ -91,7 +94,8 @@ export function OwnedCoverages() {
     if (!item.version || !window.confirm("¿Confirmas revocar esta cobertura?")) return;
     try {
       await client.revoke(item.id, item.version);
-      setMessage("Cobertura revocada."); await load();
+      setMessage("Cobertura revocada.");
+      await load().catch(() => setMessage("Cobertura revocada, pero no fue posible actualizar la lista."));
     } catch (error) {
       setMessage(error instanceof CoverageApiError && error.status === 409
         ? "La cobertura cambió. Recarga y revisa antes de continuar."
@@ -118,7 +122,9 @@ export function OwnedCoverages() {
     {items.length === 0 ? <p>No hay coberturas para tu cartera.</p> :
       <div className="table-scroll"><table><thead><tr><th>Persona delegada</th><th>Otorgada por</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody>{items.map(item => <tr key={item.id}><td>{item.delegate.label}</td><td>{item.createdBy.label}</td><td>{item.startDate}</td><td>{item.endDate}</td>
-          <td>{statusLabel(item)}{item.suspended ? " · Suspendida" : ""}</td><td>{item.temporalStatus !== "Revoked" && <>
+          <td>{statusLabel(item)}{item.suspended ? " · Suspendida" : ""}</td><td>
+            <button type="button" onClick={() => setHistoryId(item.id)}>Ver historial</button>
+            {item.temporalStatus !== "Revoked" && <>
             <button type="button" onClick={() => beginEdit(item)}>Editar fechas</button>
             <button type="button" onClick={() => void revoke(item)}>Revocar</button>
           </>}</td></tr>)}</tbody></table></div>}
@@ -127,6 +133,7 @@ export function OwnedCoverages() {
       <span> Página {page} </span>
       <button type="button" disabled={page * 50 >= total} onClick={() => setPage(value => value + 1)}>Siguiente</button>
     </div>
+    {historyId && <CoverageHistoryPanel key={historyId} coverageId={historyId} onClose={() => setHistoryId(null)} />}
     {editing && <form className="hub-form" onSubmit={event => void saveDates(event)}>
       <h3>Editar cobertura de {editing.delegate.label}</h3>
       <label htmlFor="coverage-edit-start">Nuevo inicio</label><input id="coverage-edit-start" type="date" value={editStart} onChange={event => setEditStart(event.target.value)} required />
