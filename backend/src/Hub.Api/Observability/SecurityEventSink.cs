@@ -3,17 +3,22 @@ using Hub.Models.Identity;
 
 namespace Hub.Api.Observability;
 
-public sealed class SecurityEventSink(ILogger<SecurityEventSink> logger) : ISecurityEventSink
+public sealed class SecurityEventSink : ISecurityEventSink
 {
-    public void Write(SecurityEvent securityEvent)
+    private readonly ISecurityEventRepository _repository;
+    private readonly ILogger<SecurityEventSink> _logger;
+
+    public SecurityEventSink(ISecurityEventRepository repository, ILogger<SecurityEventSink> logger)
+    {
+        _repository = repository;
+        _logger = logger;
+    }
+
+    public async Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(securityEvent);
-
-        logger.LogInformation(
-            "Evento de seguridad: actor {ActorId}, acción {Action}, resultado {Outcome}, fecha {OccurredAtUtc}",
-            securityEvent.ActorId,
-            securityEvent.Action,
-            securityEvent.Outcome,
-            securityEvent.OccurredAt.ToUniversalTime());
+        await _repository.AppendAsync(securityEvent, cancellationToken);
+        _logger.LogInformation("Evento de seguridad {SecurityEventId}, acción {Action}, resultado {Outcome}",
+            securityEvent.Id, securityEvent.Action, securityEvent.Outcome);
     }
 }

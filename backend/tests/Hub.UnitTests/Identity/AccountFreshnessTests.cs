@@ -132,6 +132,6 @@ public sealed class AccountFreshnessTests
         public string Hash(UserAccount account, string password) { PasswordChanged = true; return "new-hash"; }
         public PasswordVerificationOutcome Verify(UserAccount account, string passwordHash, string password) => PasswordVerificationOutcome.Success;
         public Task RevokeAllAsync(Guid accountId, CancellationToken cancellationToken) { SessionsRevoked = true; return Task.CompletedTask; }
-        public void Write(SecurityEvent securityEvent) { }
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

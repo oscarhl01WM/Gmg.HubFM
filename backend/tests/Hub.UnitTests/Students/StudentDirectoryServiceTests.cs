@@ -1,5 +1,8 @@
+using Hub.Business.Authorization;
+using Hub.Business.Identity;
 using Hub.Business.Students;
 using Hub.Models.Enums;
+using Hub.Models.Identity;
 using Xunit;
 
 namespace Hub.UnitTests.Students;
@@ -190,7 +193,7 @@ public sealed class StudentDirectoryServiceTests
     }
 
     [Fact]
-    public async Task UnknownRoleIsRejectedBeforeReadingRecords()
+    public async Task DeniedListAuthorizationDoesNotReadHubSpotStateOrProfile()
     {
         var data = CreateData();
 
@@ -238,11 +241,22 @@ public sealed class StudentDirectoryServiceTests
     private sealed class FakeData(IReadOnlyList<StudentReference> items) : IStudentDirectoryRepository,
         IStudentStateReader, IStudentProfileReader, IStudentOwnerLookup
     {
+        var authorization = new BusinessAuthorizationService(data, data, data, data);
+        return new StudentDirectoryService(data, data, data, authorization,
+            new BusinessBatchAuthorizationService(authorization));
+    }
+
+    private sealed class FakeData(IReadOnlyList<StudentReference> items) : IStudentDirectoryRepository,
+        IStudentStateReader, IStudentProfileReader, IUserAccountRepository, ICoverageAuthorizationReader,
+        ISecurityEventSink, IClock
+    {
+        private readonly Dictionary<Guid, UserAccount> _accounts = [];
         public Dictionary<string, string?> States { get; } = new();
         public Dictionary<string, StudentProfile> Profiles { get; } = new();
         public StudentOwner? Owner { get; set; } = new("owner-a", "Coordinación", "coord@example.test");
         public List<string> OwnerLookupEmails { get; } = [];
         public int RepositoryReads { get; private set; }
+        public int StateReads { get; private set; }
         public int ProfileReads;
         public bool FailReads { get; set; }
 
@@ -269,6 +283,21 @@ public sealed class StudentDirectoryServiceTests
         {
             OwnerLookupEmails.Add(email);
             return Task.FromResult(Owner);
+        }
+
+        public Task<UserAccount?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(_accounts.GetValueOrDefault(id));
+        public Task<UserAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken) => throw new NotSupportedException();
+        Task<IReadOnlyList<UserAccount>> IUserAccountRepository.ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<int> CountActiveSuperAdminsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task AddAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task UpdateAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> HasActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId, DateOnly localDate,
+            CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
+        {
+            Events.Add(securityEvent);
+            return Task.CompletedTask;
         }
     }
 }

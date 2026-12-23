@@ -30,12 +30,14 @@ public sealed class ReactivateUserTests
     {
         var admin = CreateAccount(UserRole.SuperAdmin, UserAccountStatus.Active);
         var target = CreateAccount(UserRole.Coordination, UserAccountStatus.Deactivated);
+        target.CanEditAcrossPortfolios = true;
         var fixture = new ReactivationFixture(admin, target);
 
         var result = await fixture.Service.ReactivateAsync(admin.Id, target.Id, CancellationToken.None);
 
         Assert.Equal(IdentityResult.Success, result);
         Assert.Equal(UserAccountStatus.PendingReactivation, target.Status);
+        Assert.False(target.CanEditAcrossPortfolios);
         Assert.False(target.CanSignIn());
         Assert.Equal(target.Id, Assert.Single(fixture.IssuedFor));
         Assert.Equal(target.Email, Assert.Single(fixture.Recipients));
@@ -209,6 +211,10 @@ public sealed class ReactivateUserTests
             return Task.FromResult(DeliveryOutcome);
         }
 
-        public void Write(SecurityEvent securityEvent) => Events.Add(securityEvent);
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
+        {
+            Events.Add(securityEvent);
+            return Task.CompletedTask;
+        }
     }
 }

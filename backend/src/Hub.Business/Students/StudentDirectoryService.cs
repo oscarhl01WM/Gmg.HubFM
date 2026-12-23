@@ -1,5 +1,4 @@
-using System.Reflection;
-using Hub.Models.Enums;
+using Hub.Business.Authorization;
 
 namespace Hub.Business.Students;
 
@@ -10,9 +9,13 @@ public sealed record StudentProfileItem(Guid Id, string? Name, string? Identific
 public sealed record StudentDirectoryPage(IReadOnlyList<StudentDirectoryItem> Items, int Page, int TotalPages,
     int Total, IReadOnlyList<string> CoordinationOptions, string? SelectedCoordination);
 
-/// <summary>Consulta perfiles vigentes, aplica filtros antes de paginar y no guarda copias CRM.</summary>
-public sealed class StudentDirectoryService(IStudentDirectoryRepository students, IStudentStateReader states,
-    IStudentProfileReader profiles, IStudentOwnerLookup owners)
+/// <summary>Consulta identidades locales y datos CRM vigentes con acceso de lectura por registro.</summary>
+public sealed class StudentDirectoryService(
+    IStudentDirectoryRepository students,
+    IStudentStateReader states,
+    IStudentProfileReader profiles,
+    BusinessAuthorizationService authorization,
+    BusinessBatchAuthorizationService batchAuthorization)
 {
     private const int PageSize = 20;
     private const int MaxConcurrentReads = 4;
@@ -103,7 +106,9 @@ public sealed class StudentDirectoryService(IStudentDirectoryRepository students
 
     public async Task<StudentProfileItem?> GetAsync(UserRole role, Guid studentId, CancellationToken cancellationToken)
     {
-        EnsureAuthorized(role, studentId);
+        var decision = await authorization.AuthorizeAsync(new BusinessAuthorizationContext(actorId,
+            ProtectedBusinessAction.Read, studentId, BusinessLifecycleState.Unknown, null, null, "Student"), cancellationToken);
+        if (!decision.Allowed) throw new UnauthorizedAccessException();
         var reference = await students.FindAsync(studentId, cancellationToken);
         if (reference is null || await states.ReadStateAsync(reference.HubspotDealId, cancellationToken) is null) return null;
         return ToProfileItem(reference.Id, await ReadProfileAsync(role, reference, cancellationToken));

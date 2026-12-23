@@ -31,6 +31,10 @@ namespace Hub.Migrations.Migraciones
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("CanEditAcrossPortfolios")
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -68,6 +72,52 @@ namespace Hub.Migrations.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ActorAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AuthorizationBasis")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("TargetId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("TargetType")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorAccountId");
+
+                    b.HasIndex("OccurredAtUtc")
+                        .HasDatabaseName("IX_SECURITY_EVENT_OccurredAtUtc");
+
+                    b.HasIndex("TargetType", "TargetId")
+                        .HasDatabaseName("IX_SECURITY_EVENT_Target");
+
+                    b.ToTable("SECURITY_EVENT", (string)null);
+                });
+
             modelBuilder.Entity("Hub.Models.Identity.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -91,6 +141,14 @@ namespace Hub.Migrations.Migraciones
                     b.HasIndex("UserId");
 
                     b.ToTable("USER_SESSION", (string)null);
+                });
+
+            modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
+                {
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ActorAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Hub.Models.Students.StudentRecord", b =>

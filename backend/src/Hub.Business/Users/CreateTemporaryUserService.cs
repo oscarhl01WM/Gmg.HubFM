@@ -42,6 +42,12 @@ public sealed class CreateTemporaryUserService(
             };
             account.PasswordHash = credentials.Hash(account, temporaryPassword);
             await accounts.AddAsync(account, token);
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountCreated,
+                SecurityEventOutcome.Succeeded, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = account.Id.ToString("D"),
+            }, token);
             return IdentityResult.Success;
         }, cancellationToken);
 
@@ -51,7 +57,12 @@ public sealed class CreateTemporaryUserService(
             IdentityResult.NotAuthorized => SecurityEventOutcome.Denied,
             _ => SecurityEventOutcome.Failed,
         };
-        securityEvents.Write(new SecurityEvent(actorId, SecurityEventAction.AccountCreated, outcome, clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountCreated, outcome, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = null,
+            }, cancellationToken);
         return result;
     }
 }

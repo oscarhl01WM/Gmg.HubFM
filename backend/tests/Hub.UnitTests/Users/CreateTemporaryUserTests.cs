@@ -74,6 +74,6 @@ public sealed class CreateTemporaryUserTests
         public Task<IdentityResult> ExecuteAtomicallyAsync(Func<CancellationToken, Task<IdentityResult>> operation, CancellationToken token) => operation(token);
         public string Hash(UserAccount account, string password) => "synthetic-hash";
         public PasswordVerificationOutcome Verify(UserAccount account, string passwordHash, string password) => throw new NotSupportedException();
-        public void Write(SecurityEvent securityEvent) { }
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

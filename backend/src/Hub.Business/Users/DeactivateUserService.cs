@@ -49,6 +49,12 @@ public sealed class DeactivateUserService(
             await accounts.UpdateAsync(target, token);
             await sessions.RevokeAllAsync(target.Id, token);
             await links.InvalidateAsync(target.Id, token);
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountDeactivated,
+                SecurityEventOutcome.Succeeded, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = target.Id.ToString("D"),
+            }, token);
             return IdentityResult.Success;
         }, cancellationToken);
 
@@ -59,11 +65,13 @@ public sealed class DeactivateUserService(
             _ => SecurityEventOutcome.Failed,
         };
 
-        securityEvents.Write(new SecurityEvent(
-            actorId,
-            SecurityEventAction.AccountDeactivated,
-            outcome,
-            clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountDeactivated,
+                outcome, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = targetId.ToString("D"),
+            }, cancellationToken);
 
         return result;
     }

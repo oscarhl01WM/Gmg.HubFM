@@ -99,6 +99,6 @@ public sealed class ChangePasswordTests
         public string Hash(UserAccount account, string password) => "new-hash";
         public PasswordVerificationOutcome Verify(UserAccount account, string passwordHash, string password) => password is "current" or "A valid password 123" ? PasswordVerificationOutcome.Success : PasswordVerificationOutcome.Failed;
         public Task RevokeAllAsync(Guid accountId, CancellationToken cancellationToken) { Revoked.Add(accountId); return Task.CompletedTask; }
-        public void Write(SecurityEvent securityEvent) { }
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

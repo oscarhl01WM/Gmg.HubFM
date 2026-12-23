@@ -51,13 +51,6 @@ public interface IStudentIdentityLookup
     Task<StudentIdentity?> FindByStudentIdAsync(string studentId, CancellationToken cancellationToken);
 }
 
-public interface IStudentProfileAccess
-{
-    Task<bool> CanReadAsync(string actorId, string studentId, CancellationToken cancellationToken);
-    Task<string?> GetUsernameAsync(string actorId, CancellationToken cancellationToken);
-    Task<int> CountMatchingAccountsAsync(string email, CancellationToken cancellationToken);
-}
-
 /// <summary>La implementación debe garantizar atomicidad e idempotencia por negocio.</summary>
 public interface IStudentIdentityRepository
 {

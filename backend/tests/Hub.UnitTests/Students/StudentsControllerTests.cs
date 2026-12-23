@@ -1,8 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Hub.Api.Controllers;
+using Hub.Business.Authorization;
+using Hub.Business.Identity;
 using Hub.Business.Students;
 using Hub.Models.Enums;
+using Hub.Models.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,17 +25,25 @@ public sealed class StudentsControllerTests
     }
 
     [Fact]
-    public async Task InvalidRoleIsRejectedBeforeReading()
+    public async Task MissingAuthenticatedActorIsRejectedBeforeReadingStudents()
     {
-        var controller = ControllerWithRole("otro");
+        var data = new TestData();
+        var controller = Controller(data, null);
+
         Assert.IsType<ForbidResult>(await controller.List());
+        Assert.Equal(0, data.StudentListReads);
+        Assert.Equal(0, data.StateReads);
+        Assert.Equal(0, data.ProfileReads);
     }
 
     [Fact]
-    public async Task UnsupportedFilterReturnsBadRequest()
+    public async Task UnsupportedFilterReturnsBadRequestWithoutReadingDirectory()
     {
-        var controller = ControllerWithRole(nameof(UserRole.SuperAdmin));
+        var data = new TestData();
+        var controller = Controller(data, data.Actor.Id);
+
         Assert.IsType<BadRequestObjectResult>(await controller.List("invalid"));
+        Assert.Equal(0, data.StudentListReads);
     }
 
     [Fact]
@@ -94,6 +105,8 @@ public sealed class StudentsControllerTests
     {
         var controller = ControllerWithRole(nameof(UserRole.Coordination), email: "coord@example.test");
         Assert.IsType<NotFoundResult>(await controller.Get(Guid.NewGuid(), default));
+        Assert.Equal(1, data.ActorLookups);
+        Assert.Equal(0, data.ProfileReads);
     }
 
     private static StudentsController ControllerWithRole(string role, FakeData? data = null, string? email = null)

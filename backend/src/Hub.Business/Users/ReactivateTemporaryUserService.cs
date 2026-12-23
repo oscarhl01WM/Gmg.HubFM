@@ -23,13 +23,26 @@ public sealed class ReactivateTemporaryUserService(
                 return IdentityResult.InvalidInput;
             target.PasswordHash = credentials.Hash(target, temporaryPassword);
             target.MustChangePassword = true;
+            target.CanEditAcrossPortfolios = false;
             target.Status = UserAccountStatus.Active;
             await accounts.UpdateAsync(target, token);
             await sessions.RevokeAllAsync(target.Id, token);
+            await events.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountReactivationRequested,
+                SecurityEventOutcome.Succeeded, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = target.Id.ToString("D"),
+            }, token);
             return IdentityResult.Success;
         }, cancellationToken);
-        events.Write(new SecurityEvent(actorId, SecurityEventAction.AccountReactivationRequested,
-            result == IdentityResult.Success ? SecurityEventOutcome.Succeeded : result == IdentityResult.NotAuthorized ? SecurityEventOutcome.Denied : SecurityEventOutcome.Failed, clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await events.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountReactivationRequested,
+                result == IdentityResult.NotAuthorized ? SecurityEventOutcome.Denied : SecurityEventOutcome.Failed,
+                clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = targetId.ToString("D"),
+            }, cancellationToken);
         return result;
     }
 }

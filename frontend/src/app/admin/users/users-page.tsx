@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 
-type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean };
+type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean; canEditAcrossPortfolios: boolean };
 
 export function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [authorized, setAuthorized] = useState(false);
   const [message, setMessage] = useState("");
   const [reactivating, setReactivating] = useState<User | null>(null);
+  const [changingCrossPortfolio, setChangingCrossPortfolio] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +53,22 @@ export function UsersPage() {
     } catch { setMessage("No fue posible conectar con el servicio."); }
   }
 
+  async function changeCrossPortfolio(user: User) {
+    const enabled = !user.canEditAcrossPortfolios;
+    const operation = enabled ? "conceder" : "retirar";
+    if (!window.confirm(`¿Confirmas ${operation} el permiso de edición transversal para ${user.email}?`)) return;
+    setChangingCrossPortfolio(user.id);
+    try {
+      const response = await apiRequest(`/api/v1/admin/users/${user.id}/cross-portfolio-edit`, {
+        method: "PATCH", body: JSON.stringify({ enabled }),
+      });
+      if (!response.ok) { setMessage("No se pudo cambiar el permiso de edición transversal."); await load(); return; }
+      setMessage(enabled ? "Permiso transversal concedido." : "Permiso transversal retirado.");
+      await load();
+    } catch { setMessage("No fue posible conectar con el servicio."); }
+    finally { setChangingCrossPortfolio(null); }
+  }
+
   async function deactivate(user: User) {
     if (!window.confirm(`¿Desactivar la cuenta ${user.email}?`)) return;
     try {
@@ -89,8 +106,17 @@ export function UsersPage() {
         </form>
       </section>
       <section className="panel users-list" aria-labelledby="users-heading"><h2 id="users-heading">Cuentas</h2>
-        <div className="table-scroll"><table><thead><tr><th>Correo</th><th>Perfil</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-          {users.map(user => <tr key={user.id}><td>{user.email}</td><td><select aria-label={`Perfil de ${user.email}`} value={user.role} onChange={event => void changeRole(user, event.target.value)}><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select></td><td>{user.status === "Deactivated" ? "Desactivada" : user.mustChangePassword ? "Cambio de contraseña pendiente" : "Activa"}</td><td>{user.status === "Deactivated" ? <button className="action-button" type="button" onClick={() => setReactivating(user)}>Reactivar</button> : <button className="action-button" type="button" onClick={() => void deactivate(user)}>Desactivar</button>}</td></tr>)}
+        <div className="table-scroll"><table><thead><tr><th>Correo</th><th>Perfil</th><th>Estado</th><th>Edición transversal</th><th>Acciones</th></tr></thead><tbody>
+          {users.map(user => {
+            const eligibleForCrossPortfolio = user.role === "Coordination" && user.status === "Active";
+            return <tr key={user.id}><td>{user.email}</td><td><select aria-label={`Perfil de ${user.email}`} value={user.role} onChange={event => void changeRole(user, event.target.value)}><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select></td><td>{user.status === "Deactivated" ? "Desactivada" : user.mustChangePassword ? "Cambio de contraseña pendiente" : "Activa"}</td><td>
+              {eligibleForCrossPortfolio ? <button className="action-button" type="button" aria-pressed={user.canEditAcrossPortfolios}
+                aria-label={`${user.canEditAcrossPortfolios ? "Retirar" : "Conceder"} edición transversal a ${user.email}`}
+                disabled={changingCrossPortfolio === user.id} onClick={() => void changeCrossPortfolio(user)}>
+                {user.canEditAcrossPortfolios ? "Concedido" : "No concedido"}
+              </button> : "No aplica"}
+            </td><td>{user.status === "Deactivated" ? <button className="action-button" type="button" onClick={() => setReactivating(user)}>Reactivar</button> : <button className="action-button" type="button" onClick={() => void deactivate(user)}>Desactivar</button>}</td></tr>;
+          })}
         </tbody></table></div>
         {reactivating && <form className="hub-form reactivation-form" method="post" action="/admin/users" onSubmit={reactivate}>
           <h3>Reactivar {reactivating.email}</h3>
