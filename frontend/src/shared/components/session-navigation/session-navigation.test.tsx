@@ -17,7 +17,7 @@ it.each(["SuperAdmin", "Coordination"])("solo muestra Usuarios al rol SuperAdmin
   render(<SessionNavigation />);
   const usersLink = await screen.findByRole("link", { name: "Estudiantes" });
   expect(usersLink).toBeInTheDocument();
-  if (role === "SuperAdmin") expect(screen.getByRole("link", { name: "Usuarios" })).toHaveAttribute("href", "/users");
+  if (role === "SuperAdmin") expect(screen.getByRole("link", { name: "Usuarios" })).toHaveAttribute("href", "/admin/users");
   else expect(screen.queryByRole("link", { name: "Usuarios" })).not.toBeInTheDocument();
 });
 
