@@ -1,7 +1,7 @@
-using Hub.SyncWorker.HubSpot;
+using Hub.Business.Sync.HubSpot;
 using Xunit;
 
-namespace Hub.SyncWorker.UnitTests;
+namespace Hub.UnitTests.Sync.HubSpot;
 
 public sealed class HubSpotPipelineIdTests
 {

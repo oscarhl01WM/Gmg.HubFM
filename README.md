@@ -87,7 +87,7 @@ La API toma la credencial desde la configuración `HubSpot:ServiceKey` y la env�
 dotnet user-secrets set "HubSpot:ServiceKey" "<TU_SERVICE_KEY>" --project backend/src/Hub.Api/Hub.Api.csproj
 ```
 
-Después inicia la API con el perfil `Development` como se indica en «Arranque local». User Secrets guarda el valor fuera del repositorio; no agregues la clave a `appsettings*.json`, al código ni a archivos `.env` versionados. El worker local también lee `HubSpot:ServiceKey` desde User Secrets y comparte el mismo `UserSecretsId` que la API.
+Después inicia la API con el perfil `Development` como se indica en «Arranque local». User Secrets guarda el valor fuera del repositorio; no agregues la clave a `appsettings*.json`, al código ni a archivos `.env` versionados. La API usa esa credencial para perfiles y sincronización. El worker no consulta HubSpot ni almacena su credencial; su inicio programado sigue pendiente.
 
 ## Trabajo por funcionalidades
 

@@ -1,4 +1,5 @@
 using System.Data;
+using Hub.Business.Sync;
 using Hub.Models.Students;
 using Hub.Repositories.Persistence;
 using Microsoft.Data.SqlClient;

@@ -1,5 +1,7 @@
 # Investigación de diseño: HUB-01
 
+**Antecedentes históricos:** las referencias siguientes al worker como lector CRM y a su inicio desde la API describen decisiones sustituidas. La decisión vigente asigna lectura, reglas y persistencia a la API; el worker futuro será únicamente un disparador autenticado. Véase el [contrato actual](contracts/api-y-worker.md).
+
 ## Prueba local de lectura real
 
 - **Decisión posterior**: el responsable autorizó implementar comunicación de solo lectura con HubSpot y un modo local `--preview` usando User Secrets, sin persistencia de estudiantes ni autenticación del Hub en ese incremento. El modo solo informa conteos y no habilita sincronización ni escritura. La autenticación propia de usuarios se incorporó después; HUB-01 aún debe integrarla.

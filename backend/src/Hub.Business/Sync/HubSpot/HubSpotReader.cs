@@ -1,6 +1,6 @@
-using Hub.SyncWorker.Sync;
+using Hub.Business.Sync;
 
-namespace Hub.SyncWorker.HubSpot;
+namespace Hub.Business.Sync.HubSpot;
 
 public sealed record Page<T>(IReadOnlyList<T> Items, string? NextCursor);
 public sealed record DealRecord(string? DealId, string? PipelineId, string? State);

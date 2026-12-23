@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using Hub.Api.Observability;
 using Hub.Api.Development;
 using Hub.Api.Students;
+using Hub.Api.Sync;
+using Hub.Business.Sync;
 using Hub.Business.Authorization;
 using Hub.Business.Coverages;
 using Hub.Business.Identity;
@@ -51,6 +53,12 @@ builder.Services.AddHttpClient("HubSpotProfiles", (services, client) =>
     var serviceKey = services.GetRequiredService<IConfiguration>()["HubSpot:ServiceKey"];
     if (!string.IsNullOrWhiteSpace(serviceKey)) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
 }).RemoveAllLoggers();
+builder.Services.AddHttpClient("HubSpotSync", (services, client) =>
+{
+    client.BaseAddress = new Uri("https://api.hubapi.com/");
+    var serviceKey = services.GetRequiredService<IConfiguration>()["HubSpot:ServiceKey"];
+    if (!string.IsNullOrWhiteSpace(serviceKey)) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
 builder.Services.AddScoped(services => new HubSpotProfileClient(
     services.GetRequiredService<IHttpClientFactory>().CreateClient("HubSpotProfiles"),
     pipelineId: services.GetRequiredService<IConfiguration>()["HubSpot:PipelineId"]));
@@ -61,9 +69,9 @@ builder.Services.AddScoped<IStudentOwnerLookup>(services => new HubSpotOwnerLook
 builder.Services.AddScoped<StudentDirectoryService>();
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddSingleton<ILocalPreviewProcess, LocalWorkerPreviewProcess>();
+    builder.Services.AddSingleton<ILocalPreviewProcess, LocalHubSpotPreview>();
     builder.Services.AddSingleton<LocalPreviewRunner>();
-    builder.Services.AddSingleton<ILocalSyncBatchProcess, LocalSyncBatchProcess>();
+    builder.Services.AddSingleton<ILocalSyncBatchProcess, HubSpotSyncSource>();
     builder.Services.AddSingleton<LocalStudentSyncCoordinator>();
 }
 builder.Services.AddScoped<UserSessionRepository>();
