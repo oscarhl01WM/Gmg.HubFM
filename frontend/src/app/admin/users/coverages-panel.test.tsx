@@ -1,7 +1,9 @@
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { CoveragesPanel } from "./coverages-panel";
+import { CoveragesPanel, CreateCoverageForm } from "./coverages-panel";
 import { createCoverageClient, CoverageApiError } from "@/shared/coverage/coverage-client";
 
+const push = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 jest.mock("@/shared/coverage/coverage-client", () => ({ ...jest.requireActual("@/shared/coverage/coverage-client"), createCoverageClient: jest.fn() }));
 const mockedClient = jest.mocked(createCoverageClient);
 
@@ -15,7 +17,7 @@ describe("administración global de coberturas", () => {
     mockedClient.mockReturnValue({ list, candidates, create, revoke, history, changeDates, get } as unknown as ReturnType<typeof createCoverageClient>);
   });
   it("creates a coverage for the selected portfolio", async () => {
-    render(<CoveragesPanel />);
+    render(<CreateCoverageForm />);
     await screen.findByText("owner@example.test");
     fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
     await screen.findByText("delegate@example.test");
@@ -25,10 +27,10 @@ describe("administración global de coberturas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
     await waitFor(() => expect(create).toHaveBeenCalledWith({ coveredAccountId: "owner", delegateAccountId: "delegate", startDate: "2026-12-01", endDate: "2026-12-05" }));
   });
-  it("ignores repeated submissions while creating and permits another after completion", async () => {
+  it("ignores repeated submissions while creating and navigates after completion", async () => {
     let resolveCreation!: (value: { id: string }) => void;
     create.mockImplementationOnce(() => new Promise(resolve => { resolveCreation = resolve; }));
-    render(<CoveragesPanel />);
+    render(<CreateCoverageForm />);
     await screen.findByText("owner@example.test");
     fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
     await screen.findByText("delegate@example.test");
@@ -43,17 +45,12 @@ describe("administración global de coberturas", () => {
     expect(button).toBeDisabled();
     await act(async () => { resolveCreation({ id: "coverage" }); });
     await waitFor(() => expect(button).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
-    await screen.findByText("delegate@example.test");
-    fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
-    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
-    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
-    fireEvent.submit(form);
-    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/admin/users/coverages");
   });
   it("allows retrying a failed global creation", async () => {
     create.mockRejectedValueOnce(new Error("No se pudo crear."));
-    render(<CoveragesPanel />);
+    render(<CreateCoverageForm />);
     await screen.findByText("owner@example.test");
     fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
     await screen.findByText("delegate@example.test");
@@ -66,10 +63,10 @@ describe("administración global de coberturas", () => {
     expect(button).toBeEnabled();
     fireEvent.click(button);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/users/coverages"));
   });
-  it("reports successful creation if the global list cannot be refreshed", async () => {
-    list.mockResolvedValueOnce({ items: [], page: 1, pageSize: 50, totalCount: 0 }).mockRejectedValueOnce(new Error("red"));
-    render(<CoveragesPanel />);
+  it("navigates to the global list after successful creation", async () => {
+    render(<CreateCoverageForm />);
     await screen.findByText("owner@example.test");
     fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
     await screen.findByText("delegate@example.test");
@@ -77,8 +74,8 @@ describe("administración global de coberturas", () => {
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
-    expect(await screen.findByText("Cobertura creada, pero no fue posible actualizar la lista.")).toBeInTheDocument();
-    expect(create).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/users/coverages"));
   });
   it("shows empty global list", async () => {
     render(<CoveragesPanel />);
@@ -146,7 +143,7 @@ describe("administración global de coberturas", () => {
     await waitFor(() => expect(changeDates).toHaveBeenLastCalledWith("coverage", { startDate: "2026-12-01", endDate: "2026-12-10", version: "Ag==" }));
   });
   it("does not create a coverage when dates are inverted", async () => {
-    render(<CoveragesPanel />);
+    render(<CreateCoverageForm />);
     await screen.findByText("owner@example.test");
     fireEvent.change(screen.getByLabelText("Coordinación cubierta"), { target: { value: "owner" } });
     await screen.findByText("delegate@example.test");
