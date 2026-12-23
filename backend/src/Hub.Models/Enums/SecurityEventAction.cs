@@ -12,4 +12,7 @@ public enum SecurityEventAction
     PasswordChanged,
     GeneralSettingsUpdated,
     PasswordLinkDelivery,
+    CrossPortfolioPermissionChanged,
+    BusinessMutationDecision,
+    BusinessReadDenied,
 }

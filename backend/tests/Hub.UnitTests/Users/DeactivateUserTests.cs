@@ -179,12 +179,13 @@ public sealed class DeactivateUserTests
         public Task<bool> TryConsumeAsync(Guid accountId, string token, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public void Write(SecurityEvent securityEvent)
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
         {
             lock (Events)
             {
                 Events.Add(securityEvent);
             }
+            return Task.CompletedTask;
         }
     }
 }

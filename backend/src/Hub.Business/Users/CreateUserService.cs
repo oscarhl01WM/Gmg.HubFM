@@ -62,6 +62,12 @@ public sealed class CreateUserService(
 
             await accounts.AddAsync(createdAccount, token);
             issuedLink = await links.IssueAsync(createdAccount.Id, PasswordLinkPurpose.InitialPassword, lifetime, token);
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountCreated,
+                SecurityEventOutcome.Succeeded, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = createdAccount.Id.ToString("D"),
+            }, token);
             return IdentityResult.Success;
         }, cancellationToken);
 
@@ -72,7 +78,8 @@ public sealed class CreateUserService(
             _ => SecurityEventOutcome.Failed,
         };
 
-        securityEvents.Write(new SecurityEvent(actorId, SecurityEventAction.AccountCreated, outcome, clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountCreated, outcome, clock.UtcNow), cancellationToken);
 
         if (result == IdentityResult.Success)
         {
@@ -104,11 +111,15 @@ public sealed class CreateUserService(
                 result = IdentityResult.DeliveryFailed;
             }
 
-            securityEvents.Write(new SecurityEvent(
+            await securityEvents.WriteAsync(new SecurityEvent(
                 actorId,
                 SecurityEventAction.PasswordLinkDelivery,
                 result == IdentityResult.Success ? SecurityEventOutcome.Succeeded : SecurityEventOutcome.Failed,
-                clock.UtcNow));
+                clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = createdAccount.Id.ToString("D"),
+            }, cancellationToken);
         }
 
         return result;

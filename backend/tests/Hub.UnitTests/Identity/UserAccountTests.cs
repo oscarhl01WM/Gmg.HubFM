@@ -6,6 +6,14 @@ namespace Hub.UnitTests.Identity;
 
 public sealed class UserAccountTests
 {
+    [Fact]
+    public void CanEditAcrossPortfolios_DefaultsToFalse()
+    {
+        var account = CreateAccount(UserAccountStatus.Active, "protected-credential");
+
+        Assert.False(account.CanEditAcrossPortfolios);
+    }
+
     [Theory]
     [InlineData(UserAccountStatus.Deactivated)]
     [InlineData(UserAccountStatus.PendingInitialPassword)]
