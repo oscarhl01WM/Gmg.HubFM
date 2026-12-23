@@ -8,6 +8,7 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
 {
     public DbSet<UserAccount> Accounts => Set<UserAccount>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
     public DbSet<StudentRecord> Students => Set<StudentRecord>();
     public DbSet<StudentSyncRun> StudentSyncRuns => Set<StudentSyncRun>();
 
@@ -22,7 +23,18 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
         account.HasKey(x => x.Id);
         account.Property(x => x.Email).HasMaxLength(320).UseCollation("Latin1_General_100_CI_AS_SC").IsRequired();
         account.Property(x => x.PasswordHash).HasMaxLength(512);
+        account.Property(x => x.CanEditAcrossPortfolios).HasDefaultValue(false);
         account.HasIndex(x => x.Email).IsUnique().HasFilter("[Status] <> 2").HasDatabaseName("UX_APP_USER_Email_Enabled");
+
+        var securityEvent = modelBuilder.Entity<SecurityEvent>();
+        securityEvent.ToTable("SECURITY_EVENT");
+        securityEvent.HasKey(x => x.Id);
+        securityEvent.Property(x => x.TargetType).HasMaxLength(80);
+        securityEvent.Property(x => x.TargetId).HasMaxLength(450);
+        securityEvent.Property(x => x.Reason).HasMaxLength(512);
+        securityEvent.HasIndex(x => x.OccurredAtUtc).HasDatabaseName("IX_SECURITY_EVENT_OccurredAtUtc");
+        securityEvent.HasIndex(x => new { x.TargetType, x.TargetId }).HasDatabaseName("IX_SECURITY_EVENT_Target");
+        securityEvent.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ActorAccountId).OnDelete(DeleteBehavior.Restrict);
 
         var session = modelBuilder.Entity<UserSession>();
         session.ToTable("USER_SESSION");

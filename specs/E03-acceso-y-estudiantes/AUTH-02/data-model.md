@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Este modelo distingue los datos persistentes de identidad/auditoría del contexto que una operación de negocio debe entregar a la política. AUTH-02 no define el esquema físico de `BUSINESS` ni de contactos; el feature de negocio/sincronización guardará en `BUSINESS` el `APP_USER.Id` propietario. HubSpot continúa como fuente CRM de solo lectura.
+Este modelo distingue los datos persistentes de identidad/auditoría del contexto que una operación de negocio debe entregar a la política. AUTH-02 no define el esquema físico de `BUSINESS` ni de contactos; el feature propietario del mapeo guardará en `BUSINESS` el `APP_USER.Id` propietario. HUB-01 conserva IDs CRM de estudiantes y HubSpot continúa como fuente CRM de solo lectura.
 
 ## Entidades persistentes
 
@@ -59,6 +59,8 @@ Si no hay ID propietario local o no resuelve a una cuenta, las reglas de edició
 ## Decisión de autorización
 
 Resultado inmutable del cálculo y del resultado por elemento de lote.
+
+La política interna también identifica una lectura permitida de Coordinación con `CoordinationRead`. Ese valor no se persiste: solo las lecturas denegadas producen eventos.
 
 | Campo | Tipo lógico | Reglas |
 |---|---|---|

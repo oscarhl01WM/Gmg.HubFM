@@ -223,6 +223,10 @@ public sealed class CreateUserTests
             return Task.FromResult(DeliveryOutcome);
         }
 
-        public void Write(SecurityEvent securityEvent) => Events.Add(securityEvent);
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
+        {
+            Events.Add(securityEvent);
+            return Task.CompletedTask;
+        }
     }
 }

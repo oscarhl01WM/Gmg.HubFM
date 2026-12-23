@@ -16,8 +16,8 @@ public sealed class StudentsController(StudentDirectoryService students) : Contr
     public async Task<IActionResult> List([FromQuery] string state = "Activo", [FromQuery] int page = 1,
         CancellationToken cancellationToken = default)
     {
-        if (!TryRole(out var role)) return Forbid();
-        try { return Ok(await students.ListAsync(role, state, page, cancellationToken)); }
+        if (!TryActor(out var actorId)) return Forbid();
+        try { return Ok(await students.ListAsync(actorId, state, page, cancellationToken)); }
         catch (ArgumentException) { return BadRequest(new { message = "Revisa el estado y la página solicitados." }); }
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -27,10 +27,10 @@ public sealed class StudentsController(StudentDirectoryService students) : Contr
     [HttpGet("{id:guid}/profile")]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        if (!TryRole(out var role)) return Forbid();
+        if (!TryActor(out var actorId)) return Forbid();
         try
         {
-            var student = await students.GetAsync(role, id, cancellationToken);
+            var student = await students.GetAsync(actorId, id, cancellationToken);
             return student is null ? NotFound() : Ok(student);
         }
         catch (UnauthorizedAccessException) { return Forbid(); }
@@ -38,6 +38,5 @@ public sealed class StudentsController(StudentDirectoryService students) : Contr
         catch (Exception) { return Problem(statusCode: 503, title: "No fue posible consultar el estudiante."); }
     }
 
-    private bool TryRole(out UserRole role) => Enum.TryParse(User.FindFirstValue(ClaimTypes.Role), out role)
-        && Enum.IsDefined(role);
+    private bool TryActor(out Guid actorId) => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out actorId);
 }

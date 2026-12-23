@@ -11,6 +11,7 @@ public enum IdentityResult
     LastActiveSuperAdmin,
     ConcurrentChange,
     DeliveryFailed,
+    IneligibleTarget,
 }
 
 public interface IIdentityUnitOfWork

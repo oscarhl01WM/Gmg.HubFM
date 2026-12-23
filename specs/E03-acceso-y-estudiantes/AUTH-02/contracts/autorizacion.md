@@ -1,6 +1,12 @@
 # Contrato semántico de autorización AUTH-02
 
-Este documento define el contrato entre API, Business, repositorios y las futuras operaciones de negocio. Los ejemplos de API administrativa extienden rutas ya existentes. No se crean aquí rutas para estudiantes o negocios que el repositorio todavía no tiene.
+Este documento define el contrato entre API, Business y repositorios, además de la integración de autorización con las rutas de lectura existentes de HUB-01. Los ejemplos de API administrativa extienden rutas ya existentes. AUTH-02 no crea rutas de mutación de estudiantes o negocios.
+
+## Integración con las rutas de lectura de HUB-01
+
+HUB-01 expone `GET /api/v1/students` y `GET /api/v1/students/{id}/profile`. Ambos roles activos, Coordinación y Super admin, pueden leer cualquier registro. AUTH-02 exige que la API tome el ID de actor del principal autenticado y aplique `BusinessAuthorizationService`/`BusinessBatchAuthorizationService` antes de consultar el estado o perfil en HubSpot. En la lista se evalúa cada identidad local de estudiante por separado; una denegación no permite consultar su perfil ni filtrar información CRM. Una lectura permitida no crea evento; una lectura denegada con actor identificado se persiste antes de responder.
+
+HUB-01 guarda el ID local del estudiante y los IDs opacos de negocio/contacto, pero no el `APP_USER.Id` propietario. AUTH-02 no usa el correo, nombre ni `coordinador_a_cargo` devueltos por HubSpot para calcular propiedad. La edición por cartera se mantiene como política reusable probada con contextos sintéticos hasta que un feature propietario del mapeo entregue el ID local. AUTH-02 no modifica el sincronizador ni agrega operaciones de edición.
 
 ## Matriz de acceso
 
@@ -16,7 +22,7 @@ Las reglas se evalúan con cuenta y sesión vigentes. Toda autorización de edic
 
 La coordinación cubierta administra coberturas de su propia cartera aunque las haya creado Super admin. La persona delegada consulta únicamente sus coberturas recibidas y ve coordinación otorgante, fechas y estado; no las edita ni revoca. Super admin administra globalmente todas las coberturas. Cada cobertura vence al terminar su rango; revocar requiere confirmación y conserva registro e historial. Cobertura usa fechas de Costa Rica, `inicio <= fecha <= fin`. Dos delegaciones solapadas pueden autorizar a sus respectivos delegados sin precedencia. Un cambio de fechas afecta decisiones futuras; los eventos pasados permanecen inmutables.
 
-Si el ID de propietario local falta o no resuelve a una cuenta, la regla propia/cobertura no autoriza. Si la cuenta propietaria existe pero está inactiva, no obtiene edición propia; una cobertura vigente de otra persona se sigue evaluando con el ID de esa cartera. AUTH-02 no compara correos ni consulta HubSpot. El feature de sincronización establece la relación local usando la correspondencia aprobada por email. Super admin y el permiso transversal se evalúan por separado. HubSpot no recibe escrituras.
+Si el ID de propietario local falta o no resuelve a una cuenta, la regla propia/cobertura no autoriza. Si la cuenta propietaria existe pero está inactiva, no obtiene edición propia; una cobertura vigente de otra persona se sigue evaluando con el ID de esa cartera. AUTH-02 no compara correos ni consulta HubSpot. El feature propietario del mapeo establece la relación local usando la correspondencia aprobada por email; HUB-01 no carga ese dato. Super admin y el permiso transversal se evalúan por separado. HubSpot no recibe escrituras.
 
 ## API administrativa del permiso transversal
 
@@ -89,7 +95,7 @@ Las mutaciones protegidas, sus decisiones permitidas/denegadas, las decisiones d
 
 ## Dependencias y límites
 
-- El feature de sincronización resuelve P-06 e informa `APP_USER.Id` en `BUSINESS`; ese mapeo no bloquea el evaluador de AUTH-02.
+- HUB-01 proporciona identidad y lecturas, pero no resuelve P-06 ni informa el `APP_USER.Id` propietario. El feature propietario del mapeo debe hacerlo antes de conectar edición por cartera; esa dependencia no bloquea la autorización de lectura ni el evaluador reusable de AUTH-02.
 - AUTH-03 debe proveer consulta de cobertura por persona delegada, cartera y fecha local.
 - Las features que expongan negocios/estudiantes deben acordar sus propios endpoints y campos locales editables y consumir el contrato por cada registro.
 - Los cambios de rol y estado deben limpiar/restablecer `CanEditAcrossPortfolios` conforme a AUTH-02-P02/P03.

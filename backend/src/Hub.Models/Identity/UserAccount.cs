@@ -17,6 +17,8 @@ public sealed class UserAccount
     // Una contraseña temporal solo habilita el flujo de cambio de contraseña.
     public bool MustChangePassword { get; set; }
 
+    public bool CanEditAcrossPortfolios { get; set; } = false;
+
     public required DateTimeOffset CreatedAtUtc { get; init; }
 
     // El primer Super admin se aprovisionará por TI y puede no tener actor de la aplicación.

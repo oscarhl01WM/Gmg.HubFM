@@ -43,6 +43,12 @@ public sealed class ChangePasswordService(
             account.MustChangePassword = false;
             await accounts.UpdateAsync(account, token);
             await sessions.RevokeAllAsync(account.Id, token);
+            await securityEvents.WriteAsync(new SecurityEvent(sessionAccountId, SecurityEventAction.PasswordChanged,
+                SecurityEventOutcome.Succeeded, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = account.Id.ToString("D"),
+            }, token);
             return IdentityResult.Success;
         }, cancellationToken);
 
@@ -52,7 +58,12 @@ public sealed class ChangePasswordService(
             IdentityResult.NotAuthorized => SecurityEventOutcome.Denied,
             _ => SecurityEventOutcome.Failed,
         };
-        securityEvents.Write(new SecurityEvent(sessionAccountId, SecurityEventAction.PasswordChanged, outcome, clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await securityEvents.WriteAsync(new SecurityEvent(sessionAccountId, SecurityEventAction.PasswordChanged, outcome, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = sessionAccountId.ToString("D"),
+            }, cancellationToken);
         return result;
     }
 }

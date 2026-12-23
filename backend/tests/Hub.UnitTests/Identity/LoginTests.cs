@@ -56,6 +56,6 @@ public sealed class LoginTests
         public Task<IdentityResult> ExecuteAtomicallyAsync(Func<CancellationToken, Task<IdentityResult>> operation, CancellationToken token) => operation(token);
         public string Hash(UserAccount account, string password) => "hash";
         public PasswordVerificationOutcome Verify(UserAccount account, string hash, string password) => password == "correct" ? PasswordVerificationOutcome.Success : PasswordVerificationOutcome.Failed;
-        public void Write(SecurityEvent securityEvent) { }
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

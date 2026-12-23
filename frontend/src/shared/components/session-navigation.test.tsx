@@ -12,6 +12,15 @@ it.each(["SuperAdmin", "Coordination"])("muestra la lista compartida al rol %s",
   expect(await screen.findByRole("link", { name: "Estudiantes" })).toHaveAttribute("href", "/shared/students");
 });
 
+it.each(["SuperAdmin", "Coordination"])("solo muestra Usuarios al rol SuperAdmin (%s)", async role => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  const usersLink = await screen.findByRole("link", { name: "Estudiantes" });
+  expect(usersLink).toBeInTheDocument();
+  if (role === "SuperAdmin") expect(screen.getByRole("link", { name: "Usuarios" })).toHaveAttribute("href", "/users");
+  else expect(screen.queryByRole("link", { name: "Usuarios" })).not.toBeInTheDocument();
+});
+
 it("no muestra estudiantes sin sesión", async () => {
   jest.mocked(apiRequest).mockResolvedValue({ ok: false } as Response);
   render(<SessionNavigation />);

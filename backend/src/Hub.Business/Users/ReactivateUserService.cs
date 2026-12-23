@@ -54,8 +54,15 @@ public sealed class ReactivateUserService(
 
             issuedLink = await links.IssueAsync(target.Id, PasswordLinkPurpose.Reactivation, lifetime, token);
             recipient = target.Email;
+            target.CanEditAcrossPortfolios = false;
             target.Status = UserAccountStatus.PendingReactivation;
             await accounts.UpdateAsync(target, token);
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountReactivationRequested,
+                SecurityEventOutcome.Succeeded, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = target.Id.ToString("D"),
+            }, token);
             return IdentityResult.Success;
         }, cancellationToken);
 
@@ -66,7 +73,13 @@ public sealed class ReactivateUserService(
             _ => SecurityEventOutcome.Failed,
         };
 
-        securityEvents.Write(new SecurityEvent(actorId, SecurityEventAction.AccountReactivationRequested, outcome, clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await securityEvents.WriteAsync(new SecurityEvent(actorId, SecurityEventAction.AccountReactivationRequested,
+                outcome, clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = targetId.ToString("D"),
+            }, cancellationToken);
 
         if (result == IdentityResult.Success)
         {
@@ -98,11 +111,15 @@ public sealed class ReactivateUserService(
                 result = IdentityResult.DeliveryFailed;
             }
 
-            securityEvents.Write(new SecurityEvent(
+            await securityEvents.WriteAsync(new SecurityEvent(
                 actorId,
                 SecurityEventAction.PasswordLinkDelivery,
                 result == IdentityResult.Success ? SecurityEventOutcome.Succeeded : SecurityEventOutcome.Failed,
-                clock.UtcNow));
+                clock.UtcNow)
+            {
+                TargetType = "Account",
+                TargetId = targetId.ToString("D"),
+            }, cancellationToken);
         }
 
         return result;

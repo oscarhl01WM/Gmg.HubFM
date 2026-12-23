@@ -12,11 +12,13 @@ public sealed class ReactivateTemporaryUserTests
     public async Task Reactivate_SetsTemporaryCredentialAndRevokesSessions()
     {
         var f = new Fixture();
+        f.Target.CanEditAcrossPortfolios = true;
         var result = await f.Service.ReactivateAsync(f.Admin.Id, f.Target.Id, "Temporary secret 123", default);
         Assert.Equal(IdentityResult.Success, result);
         Assert.Equal(UserAccountStatus.Active, f.Target.Status);
         Assert.True(f.Target.MustChangePassword);
         Assert.Equal("new-hash", f.Target.PasswordHash);
+        Assert.False(f.Target.CanEditAcrossPortfolios);
         Assert.Equal(f.Target.Id, Assert.Single(f.Revoked));
     }
 
@@ -69,6 +71,6 @@ public sealed class ReactivateTemporaryUserTests
         public string Hash(UserAccount account, string password) => "new-hash";
         public PasswordVerificationOutcome Verify(UserAccount account, string passwordHash, string password) => password == "Previous secret 123" ? PasswordVerificationOutcome.Success : PasswordVerificationOutcome.Failed;
         public Task RevokeAllAsync(Guid accountId, CancellationToken token) { Revoked.Add(accountId); return Task.CompletedTask; }
-        public void Write(SecurityEvent securityEvent) { }
+        public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

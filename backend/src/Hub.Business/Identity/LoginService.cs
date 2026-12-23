@@ -32,10 +32,13 @@ public sealed class LoginService(
             authenticatedAccount = account;
             createdSession = new UserSession { Id = Guid.NewGuid(), UserId = account.Id, CreatedAtUtc = clock.UtcNow, ExpiresAtUtc = clock.UtcNow.AddHours(12) };
             await sessions.AddAsync(createdSession, token);
+            await securityEvents.WriteAsync(new SecurityEvent(account.Id, SecurityEventAction.SignIn,
+                SecurityEventOutcome.Succeeded, clock.UtcNow), token);
             return IdentityResult.Success;
         }, cancellationToken);
-        securityEvents.Write(new SecurityEvent(authenticatedAccount?.Id, SecurityEventAction.SignIn,
-            result == IdentityResult.Success ? SecurityEventOutcome.Succeeded : SecurityEventOutcome.Denied, clock.UtcNow));
+        if (result != IdentityResult.Success)
+            await securityEvents.WriteAsync(new SecurityEvent(null, SecurityEventAction.SignIn,
+                SecurityEventOutcome.Denied, clock.UtcNow), cancellationToken);
         return result == IdentityResult.Success ? new(result, authenticatedAccount, createdSession) : new(result, null, null);
     }
 }
