@@ -1,4 +1,4 @@
-namespace Hub.Api.Students;
+namespace Hub.Business.Sync;
 
 public interface ILocalStudentSyncStore
 {

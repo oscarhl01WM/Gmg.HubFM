@@ -1,10 +1,11 @@
+using Hub.Api.Sync;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using Hub.SyncWorker.HubSpot;
+using Hub.Business.Sync.HubSpot;
 using Xunit;
 
-namespace Hub.SyncWorker.UnitTests;
+namespace Hub.UnitTests.Sync.HubSpot;
 
 public sealed class HubSpotHttpSourceTests
 {

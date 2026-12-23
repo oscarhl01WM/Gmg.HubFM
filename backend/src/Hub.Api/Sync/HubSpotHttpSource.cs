@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Hub.SyncWorker.HubSpot;
+using Hub.Business.Sync.HubSpot;
+
+namespace Hub.Api.Sync;
 
 /// <summary>Consultas CRM de solo lectura; no conserva ni publica respuestas de HubSpot.</summary>
 public sealed class HubSpotHttpSource(HttpClient client, string pipelineId) : IHubSpotSource

@@ -1,7 +1,7 @@
-using Hub.SyncWorker.Sync;
+using Hub.Business.Sync;
 using Xunit;
 
-namespace Hub.SyncWorker.UnitTests;
+namespace Hub.UnitTests.Sync.HubSpot;
 
 public sealed class SyncAttemptLoggerTests
 {

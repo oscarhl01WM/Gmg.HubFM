@@ -1,4 +1,5 @@
 using Hub.Api.Students;
+using Hub.Business.Sync;
 using Xunit;
 
 namespace Hub.UnitTests.Students;

@@ -6,7 +6,7 @@ public sealed record StartSynchronizationResult(string? ExecutionId, SyncExecuti
 public sealed class StartSynchronizationService(
     ISyncAuthorization authorization,
     ISyncExecutionCoordinator coordinator,
-    ISyncWorkerLauncher launcher)
+    ISyncExecutionLauncher launcher)
 {
     public async Task<StartSynchronizationResult> StartAsync(string actorId, CancellationToken cancellationToken)
     {
