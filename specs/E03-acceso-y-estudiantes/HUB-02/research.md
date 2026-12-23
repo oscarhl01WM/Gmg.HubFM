@@ -1,6 +1,6 @@
 # Investigación de HUB-02
 
-**Fecha:** 2026-12-22  
+**Fecha:** 2026-12-22
 **Estado:** diseño documental; validación contra HubSpot autorizado pendiente durante la implementación.
 
 ## Integración con HubSpot

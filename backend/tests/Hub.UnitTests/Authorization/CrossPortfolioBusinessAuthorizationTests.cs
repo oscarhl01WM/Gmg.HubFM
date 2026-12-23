@@ -35,4 +35,26 @@ public sealed class CrossPortfolioBusinessAuthorizationTests
         Assert.False(decision.Allowed);
         Assert.Equal(AuthorizationReasonCode.HistoricalBusiness, decision.ReasonCode);
     }
+    [Fact]
+    public async Task CrossPortfolioPermissionTakesPriorityOverCoverage()
+    {
+        var fixture = new CoordinationBusinessAuthorizationTestsFixture();
+        var actor = fixture.AddAccount(UserRole.Coordination, canEditAcrossPortfolios: true);
+        var owner = fixture.AddAccount(UserRole.Coordination);
+        fixture.CoveredDates.Add(new DateOnly(2026, 12, 22));
+        var decision = await fixture.Service.AuthorizeAsync(new(actor.Id, ProtectedBusinessAction.Mutate,
+            Guid.NewGuid(), BusinessLifecycleState.Active, owner.Id, new DateOnly(2026, 12, 22)), default);
+        Assert.Equal(AuthorizationBasis.CrossPortfolioPermission, decision.AuthorizationBasis);
+        Assert.Null(decision.CoverageId);
+    }
+    [Fact]
+    public async Task OwnPortfolioTakesPriorityOverCrossPortfolioPermission()
+    {
+        var fixture = new CoordinationBusinessAuthorizationTestsFixture();
+        var actor = fixture.AddAccount(UserRole.Coordination, canEditAcrossPortfolios: true);
+        var decision = await fixture.Service.AuthorizeAsync(new(actor.Id, ProtectedBusinessAction.Mutate,
+            Guid.NewGuid(), BusinessLifecycleState.Active, actor.Id, null), default);
+        Assert.Equal(AuthorizationBasis.OwnPortfolio, decision.AuthorizationBasis);
+        Assert.Null(decision.CoverageId);
+    }
 }

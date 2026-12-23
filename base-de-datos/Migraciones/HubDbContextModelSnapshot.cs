@@ -100,6 +100,111 @@ namespace Hub.Migrations.Migraciones
                     b.ToTable("REMOTE_PROPERTY_RESERVATION", (string)null);
                 });
 
+            modelBuilder.Entity("Hub.Models.Coverages.Coverage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CoveredAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedByAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DelegateAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("RevokedByAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoveredAccountId");
+
+                    b.HasIndex("CreatedByAccountId");
+
+                    b.HasIndex("RevokedByAccountId");
+
+                    b.HasIndex("CreatedAtUtc", "Id")
+                        .HasDatabaseName("IX_COVERAGE_CreatedAt_Id");
+
+                    b.HasIndex("DelegateAccountId", "CoveredAccountId", "StartDate", "EndDate")
+                        .HasDatabaseName("IX_COVERAGE_Delegate_Portfolio_Dates");
+
+                    b.ToTable("COVERAGE", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_COVERAGE_Dates", "[StartDate] <= [EndDate]");
+
+                            t.HasCheckConstraint("CK_COVERAGE_Participants", "[CoveredAccountId] <> [DelegateAccountId]");
+
+                            t.HasCheckConstraint("CK_COVERAGE_Revocation", "([RevokedAtUtc] IS NULL AND [RevokedByAccountId] IS NULL) OR ([RevokedAtUtc] IS NOT NULL AND [RevokedByAccountId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Hub.Models.Coverages.CoverageChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ActorAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CoverageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("NewEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("NewStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly?>("PreviousEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PreviousStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("SecurityEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorAccountId");
+
+                    b.HasIndex("SecurityEventId");
+
+                    b.HasIndex("CoverageId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_COVERAGE_CHANGE_Coverage_OccurredAt");
+
+                    b.ToTable("COVERAGE_CHANGE", (string)null);
+                });
+
             modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -114,6 +219,9 @@ namespace Hub.Migrations.Migraciones
 
                     b.Property<int?>("AuthorizationBasis")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("CoverageId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("OccurredAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -136,6 +244,8 @@ namespace Hub.Migrations.Migraciones
                     b.HasKey("Id");
 
                     b.HasIndex("ActorAccountId");
+
+                    b.HasIndex("CoverageId");
 
                     b.HasIndex("OccurredAtUtc")
                         .HasDatabaseName("IX_SECURITY_EVENT_OccurredAtUtc");
@@ -295,11 +405,63 @@ namespace Hub.Migrations.Migraciones
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Hub.Models.Coverages.Coverage", b =>
+                {
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CoveredAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("DelegateAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("RevokedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Hub.Models.Coverages.CoverageChange", b =>
+                {
+                    b.HasOne("Hub.Models.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ActorAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Hub.Models.Coverages.Coverage", null)
+                        .WithMany()
+                        .HasForeignKey("CoverageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Hub.Models.Identity.SecurityEvent", null)
+                        .WithMany()
+                        .HasForeignKey("SecurityEventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Hub.Models.Identity.SecurityEvent", b =>
                 {
                     b.HasOne("Hub.Models.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("ActorAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Hub.Models.Coverages.Coverage", null)
+                        .WithMany()
+                        .HasForeignKey("CoverageId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

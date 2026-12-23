@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean; canEditAcrossPortfolios: boolean };
@@ -8,41 +9,44 @@ type User = { id: string; email: string; role: string; status: string; mustChang
 export function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [authorized, setAuthorized] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [reactivating, setReactivating] = useState<User | null>(null);
   const [changingCrossPortfolio, setChangingCrossPortfolio] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const response = await apiRequest("/api/v1/admin/users");
-      if (!response.ok) { setAuthorized(false); setMessage("Inicia sesión con una cuenta Super admin para administrar usuarios."); return; }
+      if (!response.ok) {
+        setAuthorized(false);
+        setMessage("Inicia sesión con una cuenta Super admin para administrar usuarios.");
+        return;
+      }
       setUsers(await response.json());
       setAuthorized(true);
-    } catch { setAuthorized(false); setMessage("No fue posible conectar con el servicio."); }
-  }, []);
-  useEffect(() => {
-    let cancelled = false;
-    void apiRequest("/api/v1/admin/users").then(async response => {
-      if (cancelled) return;
-      if (!response.ok) { setAuthorized(false); setMessage("Inicia sesión con una cuenta Super admin para administrar usuarios."); return; }
-      const result: User[] = await response.json();
-      if (!cancelled) { setUsers(result); setAuthorized(true); }
-    }).catch(() => { if (!cancelled) { setAuthorized(false); setMessage("No fue posible conectar con el servicio."); } });
-    return () => { cancelled = true; };
+    } catch {
+      setAuthorized(false);
+      setMessage("No fue posible conectar con el servicio.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  async function create(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const target = event.currentTarget;
-    const form = new FormData(target);
-    try {
-      const response = await apiRequest("/api/v1/admin/users", { method: "POST", body: JSON.stringify({ email: form.get("email"), role: form.get("role"), temporaryPassword: form.get("password") }) });
-      if (!response.ok) { setMessage("No se pudo crear la cuenta. Verifica el correo, perfil y contraseña temporal."); return; }
-      target.reset();
-      setMessage("Cuenta creada. Entrega la contraseña temporal por un medio seguro.");
-      await load();
-    } catch { setMessage("No fue posible conectar con el servicio."); }
-  }
+  useEffect(() => {
+    let active = true;
+    void apiRequest("/api/v1/admin/users").then(async response => {
+      if (!response.ok) {
+        if (active) { setAuthorized(false); setMessage("Inicia sesión con una cuenta Super admin para administrar usuarios."); }
+        return;
+      }
+      const result: User[] = await response.json();
+      if (active) { setUsers(result); setAuthorized(true); }
+    }).catch(() => {
+      if (active) { setAuthorized(false); setMessage("No fue posible conectar con el servicio."); }
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   async function changeRole(user: User, role: string) {
     try {
@@ -93,38 +97,34 @@ export function UsersPage() {
   }
 
   return <>
+    {loading && <p className="status-message" role="status">Cargando usuarios…</p>}
     {message && <p className="status-message" role="status">{message}</p>}
-    {authorized && <>
-      <section className="panel form-panel" aria-labelledby="new-user-heading">
-        <h2 id="new-user-heading">Crear usuario</h2>
-        <form className="hub-form" method="post" action="/admin/users" onSubmit={create}>
-          <label htmlFor="user-email">Correo electrónico</label><input id="user-email" name="email" type="email" required />
-          <label htmlFor="user-role">Perfil</label><select id="user-role" name="role"><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select>
-          <label htmlFor="temporary-password">Contraseña temporal</label><input id="temporary-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
-          <p>Debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. La persona deberá cambiarla al ingresar.</p>
-          <button type="submit">Crear usuario</button>
-        </form>
-      </section>
-      <section className="panel users-list" aria-labelledby="users-heading"><h2 id="users-heading">Cuentas</h2>
-        <div className="table-scroll"><table><thead><tr><th>Correo</th><th>Perfil</th><th>Estado</th><th>Edición transversal</th><th>Acciones</th></tr></thead><tbody>
-          {users.map(user => {
-            const eligibleForCrossPortfolio = user.role === "Coordination" && user.status === "Active";
-            return <tr key={user.id}><td>{user.email}</td><td><select aria-label={`Perfil de ${user.email}`} value={user.role} onChange={event => void changeRole(user, event.target.value)}><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select></td><td>{user.status === "Deactivated" ? "Desactivada" : user.mustChangePassword ? "Cambio de contraseña pendiente" : "Activa"}</td><td>
-              {eligibleForCrossPortfolio ? <button className="action-button" type="button" aria-pressed={user.canEditAcrossPortfolios}
-                aria-label={`${user.canEditAcrossPortfolios ? "Retirar" : "Conceder"} edición transversal a ${user.email}`}
-                disabled={changingCrossPortfolio === user.id} onClick={() => void changeCrossPortfolio(user)}>
-                {user.canEditAcrossPortfolios ? "Concedido" : "No concedido"}
-              </button> : "No aplica"}
-            </td><td>{user.status === "Deactivated" ? <button className="action-button" type="button" onClick={() => setReactivating(user)}>Reactivar</button> : <button className="action-button" type="button" onClick={() => void deactivate(user)}>Desactivar</button>}</td></tr>;
-          })}
-        </tbody></table></div>
-        {reactivating && <form className="hub-form reactivation-form" method="post" action="/admin/users" onSubmit={reactivate}>
-          <h3>Reactivar {reactivating.email}</h3>
-          <label htmlFor="reactivation-password">Contraseña temporal</label><input id="reactivation-password" name="temporaryPassword" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
-          <p>Debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. La persona deberá cambiarla al ingresar.</p>
-          <button type="submit">Confirmar reactivación</button><button type="button" onClick={() => setReactivating(null)}>Cancelar</button>
-        </form>}
-      </section>
-    </>}
+    {authorized && <section className="panel users-list" aria-labelledby="users-heading">
+      <div className="section-heading">
+        <h2 id="users-heading">Usuarios</h2>
+        <nav className="section-actions" aria-label="Acciones de usuarios">
+          <Link className="primary-link" href="/admin/users/new">Crear usuario</Link>
+          <Link className="primary-link" href="/admin/users/coverages">Administrar coberturas</Link>
+        </nav>
+      </div>
+      <div className="table-scroll"><table><thead><tr><th>Correo</th><th>Perfil</th><th>Estado</th><th>Edición transversal</th><th>Acciones</th></tr></thead><tbody>
+        {users.map(user => {
+          const eligibleForCrossPortfolio = user.role === "Coordination" && user.status === "Active";
+          return <tr key={user.id}><td>{user.email}</td><td><select className="hub-select" aria-label={`Perfil de ${user.email}`} value={user.role} onChange={event => void changeRole(user, event.target.value)}><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select></td><td>{user.status === "Deactivated" ? "Desactivada" : user.mustChangePassword ? "Cambio de contraseña pendiente" : "Activa"}</td><td>
+            {eligibleForCrossPortfolio ? <button className="action-button" type="button" aria-pressed={user.canEditAcrossPortfolios}
+              aria-label={`${user.canEditAcrossPortfolios ? "Retirar" : "Conceder"} edición transversal a ${user.email}`}
+              disabled={changingCrossPortfolio === user.id} onClick={() => void changeCrossPortfolio(user)}>
+              {user.canEditAcrossPortfolios ? "Concedido" : "No concedido"}
+            </button> : "No aplica"}
+          </td><td>{user.status === "Deactivated" ? <button className="action-button" type="button" onClick={() => setReactivating(user)}>Reactivar</button> : <button className="action-button" type="button" onClick={() => void deactivate(user)}>Desactivar</button>}</td></tr>;
+        })}
+      </tbody></table></div>
+      {reactivating && <form className="hub-form reactivation-form" method="post" action="/admin/users" onSubmit={reactivate}>
+        <h3>Reactivar {reactivating.email}</h3>
+        <label htmlFor="reactivation-password">Contraseña temporal</label><input id="reactivation-password" name="temporaryPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+        <p>Debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. La persona deberá cambiarla al ingresar.</p>
+        <button type="submit">Confirmar reactivación</button><button type="button" onClick={() => setReactivating(null)}>Cancelar</button>
+      </form>}
+    </section>}
   </>;
 }

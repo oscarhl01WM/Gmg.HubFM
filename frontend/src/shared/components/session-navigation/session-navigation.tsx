@@ -55,13 +55,16 @@ export function SessionNavigation() {
   const activityTypesActive = pathname === "/admin/activity-types" || pathname.startsWith("/admin/activity-types/");
   const synchronizationActive = pathname === "/admin/synchronization" || pathname.startsWith("/admin/synchronization/");
   const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive;
+  const coverageActive = pathname === "/coverage" || pathname.startsWith("/coverage/");
   return <>
     <div className="nav-primary">
       <Link className="nav-link" href="/" aria-current={pathname === "/" ? "page" : undefined}>Inicio</Link>
       {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
         <Link className="nav-link" href="/shared/students" aria-current={studentsActive ? "page" : undefined}>Estudiantes</Link>}
+      {session && !session.mustChangePassword && session.role === "Coordination" &&
+        <Link className="nav-link" href="/coverage" aria-current={coverageActive ? "page" : undefined}>Cobertura temporal</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
-        <Link className="nav-link" href="/admin/users" aria-current={usersActive ? "page" : undefined}>Usuarios</Link>}
+        <Link className="nav-link" href="/admin/users" aria-current={usersActive ? "page" : undefined}>Usuarios y coberturas</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
         <div className="nav-section">
           <button className="nav-link nav-toggle" type="button" aria-expanded={adminOpen} aria-controls={adminMenuId}

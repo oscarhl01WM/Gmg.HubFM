@@ -1,5 +1,6 @@
 using Hub.Models.Identity;
 using Hub.Models.ActivityTypes;
+using Hub.Models.Coverages;
 using Hub.Models.Students;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,8 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
     public DbSet<UserAccount> Accounts => Set<UserAccount>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+    public DbSet<Coverage> Coverages => Set<Coverage>();
+    public DbSet<CoverageChange> CoverageChanges => Set<CoverageChange>();
     public DbSet<StudentRecord> Students => Set<StudentRecord>();
     public DbSet<StudentSyncRun> StudentSyncRuns => Set<StudentSyncRun>();
     public DbSet<ActivityType> ActivityTypes => Set<ActivityType>();
@@ -50,6 +53,30 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
         account.Property(x => x.CanEditAcrossPortfolios).HasDefaultValue(false);
         account.HasIndex(x => x.Email).IsUnique().HasFilter("[Status] <> 2").HasDatabaseName("UX_APP_USER_Email_Enabled");
 
+        var coverage = modelBuilder.Entity<Coverage>();
+        coverage.ToTable("COVERAGE", table =>
+        {
+            table.HasCheckConstraint("CK_COVERAGE_Dates", "[StartDate] <= [EndDate]");
+            table.HasCheckConstraint("CK_COVERAGE_Participants", "[CoveredAccountId] <> [DelegateAccountId]");
+            table.HasCheckConstraint("CK_COVERAGE_Revocation", "([RevokedAtUtc] IS NULL AND [RevokedByAccountId] IS NULL) OR ([RevokedAtUtc] IS NOT NULL AND [RevokedByAccountId] IS NOT NULL)");
+        });
+        coverage.HasKey(x => x.Id);
+        coverage.Property(x => x.RowVersion).IsRowVersion();
+        coverage.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.CoveredAccountId).OnDelete(DeleteBehavior.Restrict);
+        coverage.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.DelegateAccountId).OnDelete(DeleteBehavior.Restrict);
+        coverage.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.CreatedByAccountId).OnDelete(DeleteBehavior.Restrict);
+        coverage.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.RevokedByAccountId).OnDelete(DeleteBehavior.Restrict);
+        coverage.HasIndex(x => new { x.DelegateAccountId, x.CoveredAccountId, x.StartDate, x.EndDate })
+            .HasDatabaseName("IX_COVERAGE_Delegate_Portfolio_Dates");
+        coverage.HasIndex(x => new { x.CreatedAtUtc, x.Id }).HasDatabaseName("IX_COVERAGE_CreatedAt_Id");
+
+        var coverageChange = modelBuilder.Entity<CoverageChange>();
+        coverageChange.ToTable("COVERAGE_CHANGE");
+        coverageChange.HasKey(x => x.Id);
+        coverageChange.HasOne<Coverage>().WithMany().HasForeignKey(x => x.CoverageId).OnDelete(DeleteBehavior.Restrict);
+        coverageChange.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ActorAccountId).OnDelete(DeleteBehavior.Restrict);
+        coverageChange.HasOne<SecurityEvent>().WithMany().HasForeignKey(x => x.SecurityEventId).OnDelete(DeleteBehavior.Restrict);
+        coverageChange.HasIndex(x => new { x.CoverageId, x.OccurredAtUtc }).HasDatabaseName("IX_COVERAGE_CHANGE_Coverage_OccurredAt");
         var securityEvent = modelBuilder.Entity<SecurityEvent>();
         securityEvent.ToTable("SECURITY_EVENT");
         securityEvent.HasKey(x => x.Id);
@@ -59,6 +86,7 @@ public sealed class HubDbContext(DbContextOptions<HubDbContext> options) : DbCon
         securityEvent.HasIndex(x => x.OccurredAtUtc).HasDatabaseName("IX_SECURITY_EVENT_OccurredAtUtc");
         securityEvent.HasIndex(x => new { x.TargetType, x.TargetId }).HasDatabaseName("IX_SECURITY_EVENT_Target");
         securityEvent.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ActorAccountId).OnDelete(DeleteBehavior.Restrict);
+        securityEvent.HasOne<Coverage>().WithMany().HasForeignKey(x => x.CoverageId).OnDelete(DeleteBehavior.Restrict);
 
         var session = modelBuilder.Entity<UserSession>();
         session.ToTable("USER_SESSION");

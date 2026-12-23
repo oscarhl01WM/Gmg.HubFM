@@ -1,6 +1,6 @@
 # Contrato de lista de estudiantes — HUB-02
 
-**Estado:** contrato propuesto para implementación; la lectura real con HubSpot autorizado se validará durante HUB-02.  
+**Estado:** contrato propuesto para implementación; la lectura real con HubSpot autorizado se validará durante HUB-02.
 **Base:** [`HUB-01/contracts/api-y-worker.md`](../../HUB-01/contracts/api-y-worker.md), ACC-02/03 y EST-02/09.
 
 ## `GET /api/v1/students`

@@ -51,6 +51,8 @@ dotnet ef migrations script Auth01Initial AddExampleField `
 
 El script generado incluye únicamente el intervalo indicado. Su comprobación de `__EFMigrationsHistory` omite migraciones ya registradas dentro de ese intervalo; no aplica ni verifica automáticamente los prerrequisitos anteriores ni repara diferencias manuales de esquema. Para una base nueva, aplicar en orden todos los scripts de migración requeridos o generar y revisar uno acumulado desde `0`.
 
+Al integrar AUTH-03 y TIP-01 se conservaron ambas migraciones: `20261223143746_Auth03Coverages` y después `20261223210731_Tip01ActivityTypes`. Sus archivos designer conservan los modelos históricos de las ramas en que se generaron; el snapshot actual reúne ambos modelos. Los scripts correspondientes son `006-auth-03-coberturas.sql` y `007-tip-01-tipos-actividad.sql`. El script de TIP-01 se renombró desde `006-tip-01-tipos-actividad.sql` sin modificar su contenido; EF identifica su aplicación por el ID de migración, no por el nombre del archivo. Si un ambiente recibió TIP-01 antes de AUTH-03, revisar su historial y aplicar únicamente las migraciones faltantes mediante el procedimiento autorizado.
+
 ### Aplicación y conexión
 
 La migración inicial fue aplicada a la base local de desarrollo `HubFM` en `.\SQLEXPRESS`. La fábrica de diseño `HubDbContextFactory` usa otra conexión, a `HubDesignTime` en `(local)`, para que EF construya el modelo: no asumir que apunta a la base de la aplicación.

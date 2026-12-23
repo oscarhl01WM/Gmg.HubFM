@@ -71,4 +71,28 @@ public sealed class SecurityEventTests
 
         Assert.Throws<ArgumentException>(securityEvent.Validate);
     }
+    [Fact]
+    public void NewCoverageDecision_RequiresCoverageId()
+    {
+        var item = new SecurityEvent(Guid.NewGuid(), SecurityEventAction.BusinessMutationDecision,
+            SecurityEventOutcome.Succeeded, DateTimeOffset.UnixEpoch)
+        {
+            TargetType = "Business", TargetId = "record", AuthorizationBasis = AuthorizationBasis.ActiveCoverage,
+        };
+        item.Validate(); // Una lectura histórica no requiere reconstruir el ID ausente.
+        Assert.Throws<ArgumentException>(item.ValidateForWrite);
+        (item with { CoverageId = Guid.NewGuid() }).ValidateForWrite();
+    }
+
+    [Fact]
+    public void OtherBases_CannotClaimCoverage()
+    {
+        var item = new SecurityEvent(Guid.NewGuid(), SecurityEventAction.BusinessMutationDecision,
+            SecurityEventOutcome.Succeeded, DateTimeOffset.UnixEpoch)
+        {
+            TargetType = "Business", TargetId = "record", AuthorizationBasis = AuthorizationBasis.OwnPortfolio,
+            CoverageId = Guid.NewGuid(),
+        };
+        Assert.Throws<ArgumentException>(item.ValidateForWrite);
+    }
 }

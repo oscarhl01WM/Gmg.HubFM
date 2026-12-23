@@ -9,7 +9,7 @@ public sealed class SecurityEventRepository(HubDbContext db) : ISecurityEventRep
     public async Task AppendAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(securityEvent);
-        securityEvent.Validate();
+        securityEvent.ValidateForWrite();
         await db.SecurityEvents.AddAsync(securityEvent, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }

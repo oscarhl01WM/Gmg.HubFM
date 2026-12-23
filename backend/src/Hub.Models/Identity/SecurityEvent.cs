@@ -18,6 +18,8 @@ public sealed record SecurityEvent(
 
     public string? Reason { get; init; }
 
+    public Guid? CoverageId { get; init; }
+
     // Compatibility aliases for existing operational log assertions.
     public Guid? ActorId => ActorAccountId;
 
@@ -46,5 +48,17 @@ public sealed record SecurityEvent(
             throw new ArgumentException("El ID de objetivo es obligatorio para este evento.", nameof(TargetId));
         if (requiresAuthorizationBasis && AuthorizationBasis is null)
             throw new ArgumentException("La base de autorización es obligatoria para este evento.", nameof(AuthorizationBasis));
+    }
+    /// <summary>Aplica restricciones nuevas al insertar sin invalidar eventos históricos.</summary>
+    public void ValidateForWrite()
+    {
+        Validate();
+        var requiresCoverage = Action == SecurityEventAction.BusinessMutationDecision
+            && Outcome == SecurityEventOutcome.Succeeded
+            && AuthorizationBasis == Hub.Models.Enums.AuthorizationBasis.ActiveCoverage;
+        if (requiresCoverage && (!CoverageId.HasValue || CoverageId.Value == Guid.Empty))
+            throw new ArgumentException("La decisión por cobertura requiere identificarla.", nameof(CoverageId));
+        if (!requiresCoverage && CoverageId.HasValue)
+            throw new ArgumentException("La cobertura solo corresponde a una decisión permitida por cobertura.", nameof(CoverageId));
     }
 }

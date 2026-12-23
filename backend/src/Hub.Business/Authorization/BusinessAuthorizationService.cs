@@ -1,4 +1,5 @@
 using Hub.Business.Identity;
+using Hub.Business.Coverages;
 using Hub.Models.Enums;
 using Hub.Models.Identity;
 
@@ -8,7 +9,8 @@ public sealed class BusinessAuthorizationService(
     IUserAccountRepository accounts,
     ICoverageAuthorizationReader coverageReader,
     ISecurityEventSink securityEvents,
-    IClock clock)
+    IClock clock,
+    LocalDateProvider? coverageDate = null)
 {
     public async Task<AuthorizationDecision> AuthorizeAsync(
         BusinessAuthorizationContext context,
@@ -44,6 +46,7 @@ public sealed class BusinessAuthorizationService(
                 TargetId = context.BusinessId?.ToString("D"),
                 AuthorizationBasis = decision.AuthorizationBasis,
                 Reason = decision.ReasonCode.ToString(),
+                CoverageId = decision.CoverageId,
             }, cancellationToken);
         }
 
@@ -81,8 +84,6 @@ public sealed class BusinessAuthorizationService(
                 : AuthorizationReasonCode.HistoricalBusiness;
             return Deny(reason);
         }
-        if (context.LocalDate is null)
-            return Deny(AuthorizationReasonCode.MissingLocalDate);
         if (actor.Role == UserRole.SuperAdmin)
             return Allow(AuthorizationBasis.SuperAdmin);
 
@@ -92,14 +93,20 @@ public sealed class BusinessAuthorizationService(
             && owner.Status == UserAccountStatus.Active)
             return Allow(AuthorizationBasis.OwnPortfolio);
 
-        if (owner is not null && owner.Role == UserRole.Coordination
-            && context.OwnerAccountId is Guid portfolioOwnerId
-            && owner.Id != actor.Id
-            && await coverageReader.HasActiveCoverageAsync(actor.Id, portfolioOwnerId, context.LocalDate.Value, cancellationToken))
-            return Allow(AuthorizationBasis.ActiveCoverage);
-
         if (actor.Role == UserRole.Coordination && actor.CanEditAcrossPortfolios)
             return Allow(AuthorizationBasis.CrossPortfolioPermission);
+
+        if (owner is not null && owner.Role == UserRole.Coordination
+            && context.OwnerAccountId is Guid portfolioOwnerId && owner.Id != actor.Id)
+        {
+            DateOnly today;
+            try { today = (coverageDate ?? new LocalDateProvider(clock)).Today(); }
+            catch (TimeZoneNotFoundException) { return Deny(AuthorizationReasonCode.MissingLocalDate); }
+            catch (InvalidTimeZoneException) { return Deny(AuthorizationReasonCode.MissingLocalDate); }
+            var match = await coverageReader.FindActiveCoverageAsync(actor.Id, portfolioOwnerId, today, cancellationToken);
+            if (match is not null)
+                return new AuthorizationDecision(true, AuthorizationBasis.ActiveCoverage, AuthorizationReasonCode.Allowed, match.CoverageId);
+        }
 
         return Deny(owner is null ? AuthorizationReasonCode.OwnerNotResolved : AuthorizationReasonCode.NoApplicablePermission);
     }

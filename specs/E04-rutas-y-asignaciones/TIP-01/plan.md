@@ -69,7 +69,7 @@ backend/src/Hub.Api/ActivityTypes/                # adaptador HubSpot
 backend/src/Hub.Api/Program.cs                   # composición compartida
 backend/tests/Hub.UnitTests/                      # pruebas de comportamiento
 base-de-datos/Migraciones/                        # nueva migración, designer y snapshot
-base-de-datos/006-tip-01-tipos-actividad.sql       # nombre propuesto; verificar disponibilidad
+base-de-datos/007-tip-01-tipos-actividad.sql       # script idempotente de TIP-01 después de AUTH-03
 frontend/src/app/admin/activity-types/             # creación y pruebas por página
 frontend/src/app/admin/synchronization/            # pestañas y cliente de sincronización
 frontend/src/shared/                              # solo reutilización transversal real

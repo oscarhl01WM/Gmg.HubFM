@@ -18,8 +18,8 @@ it.each(["SuperAdmin", "Coordination"])("solo muestra Usuarios al rol SuperAdmin
   render(<SessionNavigation />);
   const usersLink = await screen.findByRole("link", { name: "Estudiantes" });
   expect(usersLink).toBeInTheDocument();
-  if (role === "SuperAdmin") expect(screen.getByRole("link", { name: "Usuarios" })).toHaveAttribute("href", "/admin/users");
-  else expect(screen.queryByRole("link", { name: "Usuarios" })).not.toBeInTheDocument();
+  if (role === "SuperAdmin") expect(screen.getByRole("link", { name: "Usuarios y coberturas" })).toHaveAttribute("href", "/admin/users");
+  else expect(screen.queryByRole("link", { name: "Usuarios y coberturas" })).not.toBeInTheDocument();
 });
 
 it("no muestra estudiantes sin sesión", async () => {
@@ -51,4 +51,19 @@ it("mantiene abierto Administración y destaca la página al navegar", async () 
   expect(screen.getByRole("button", { name: /Administración/ })).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByRole("link", { name: "Sincronización de datos" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("link", { name: "Tipos de actividad" })).not.toHaveAttribute("aria-current");
+});
+
+it.each(["SuperAdmin", "Coordination"])("solo muestra Cobertura temporal a Coordinación (%s)", async role => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Estudiantes" });
+  if (role === "Coordination") expect(screen.getByRole("link", { name: "Cobertura temporal" })).toHaveAttribute("href", "/coverage");
+  else expect(screen.queryByRole("link", { name: "Cobertura temporal" })).not.toBeInTheDocument();
+});
+
+it("no muestra Cobertura temporal con cambio de contraseña pendiente", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "Coordination", email: "cuenta@example.test", mustChangePassword: true }) } as Response);
+  render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
+  expect(screen.queryByRole("link", { name: "Cobertura temporal" })).not.toBeInTheDocument();
 });
