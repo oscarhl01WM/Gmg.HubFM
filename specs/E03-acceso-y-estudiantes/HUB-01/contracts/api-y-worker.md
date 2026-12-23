@@ -1,6 +1,6 @@
 # Contratos propuestos: Hub, worker y HubSpot
 
-**Estado: sincronización manual local en Development; validación integral pendiente.** Los endpoints de sincronización y de lectura local reutilizan la sesión real de Super admin. HUB-02 implementa la consulta de perfil de solo lectura para ambos roles, pendiente de validación funcional con la cuenta real de HubSpot; la edición y sus permisos no están habilitados. Los modelos de esta página son DTOs, no entidades internas; la configuración y el despliegue para ambientes compartidos siguen pendientes.
+**Estado: sincronización manual local en Development; validación integral pendiente.** Los endpoints de sincronización y la lectura base de perfil reutilizan la sesión real de Super admin. Los campos, incluido el apellido, y su presentación ya se confirmaron en una etapa anterior. HUB-02 completará la extensión del perfil con apellido, la lista con búsqueda y filtro de coordinación, y la resolución CRM del owner por correo de la cuenta autenticada; su validación real se hará durante la implementación de HUB-02. La edición y sus permisos no están habilitados. Los modelos de esta página son DTOs, no entidades internas; la configuración y el despliegue para ambientes compartidos siguen pendientes.
 
 ### Lectura local de desarrollo
 
@@ -28,11 +28,18 @@
 - `completed` exige lectura completa y cero fallos, incluso si todos los negocios quedaron sin cambios. `partial` indica negocios procesados correctamente y datos incompletos o fallos; `failed` indica que no pudo completarse y no hubo negocios procesados correctamente. Si una página falla antes de identificar todos los negocios, los conteos no representan el total del origen; el estado debe reflejarlo. No exponer identificadores personales ni respuesta CRM cruda en mensajes.
 - Persistencia, retención y tratamiento de caída o ejecución abandonada: D04/D05. Estado de proceso en memoria no es garantía suficiente para producción distribuida.
 
+### Listar, buscar y filtrar estudiantes
+
+`GET /api/v1/students` — lista paginada y de solo lectura. Los parámetros de búsqueda y filtro, sus valores y la forma de resolver la coordinación por defecto se especifican en [el contrato de lista HUB-02](../../HUB-02/contracts/students-list.md).
+
+- El usuario de Coordinación inicia filtrado por su cartera. La API obtiene el correo desde la cuenta autenticada del Hub y consulta el propietario de HubSpot por ese correo; usa el `id` del propietario para compararlo con `deal.coordinador_a_cargo`. Super admin inicia sin filtro de coordinación. El navegador no envía correo de usuario ni recibe IDs internos de HubSpot.
+- La identidad y autorización se validan en el servidor conforme a ACC-02/03. El filtro por coordinación no sustituye autorización. Los perfiles se consultan en vivo; no se usa una copia local como respuesta ni se escribe en HubSpot.
+
 ### Consultar perfil en vivo
 
-`GET /api/v1/students/{studentId}/profile` — implementado como consulta de solo lectura para HUB-02.
+`GET /api/v1/students/{studentId}/profile` — consulta base implementada como lectura de solo lectura; HUB-02 debe incorporar al DTO el apellido confirmado y validar el recorrido CRM real.
 
-- Requiere autorización de servidor por acción y registro. ACC-02/03 permiten que ambos roles consulten cualquier estudiante; el DTO devuelve el ID local y campos de perfil autorizados, no los IDs de HubSpot. Propiedades confirmadas: `firstname` y `cedula` del contacto; `especialidad` y `coordinador_a_cargo` del negocio. `firstname` no implica propiedades adicionales de apellidos. `coordinador_a_cargo` es de tipo Usuario de HubSpot y se interpreta como ID de propietario; su nombre se usa para mostrar coordinación. La validación técnica del acceso y los campos adicionales siguen pendientes en D02. La correspondencia por correo sirve para la futura autorización de edición y no habilita edición en HUB-02.
+- Requiere autorización de servidor por acción y registro. ACC-02/03 permiten que ambos roles consulten cualquier estudiante; el DTO devuelve el ID local y campos de perfil autorizados, no los IDs de HubSpot. Los campos confirmados son `firstname`, `lastname` y `cedula` del contacto, y `especialidad`, `coordinador_a_cargo` y `estado` del negocio. `coordinador_a_cargo` es de tipo Usuario de HubSpot y se interpreta como ID de propietario; su nombre se usa para mostrar coordinación. La validación real del acceso al propietario, su estado y las asociaciones se hará durante la implementación de HUB-02. La correspondencia por correo también resuelve el filtro inicial de coordinación; no habilita edición en HUB-02.
 - Si HubSpot responde correctamente con campos de perfil vacíos, retornar los campos disponibles y representar los vacíos como ausentes para que el Hub muestre «No disponible», sin inventar valores ni usar datos persistidos. Si no se puede determinar la coordinación, no conceder edición por cartera propia a partir de esa asignación. Esto no convierte un error de consulta en una respuesta exitosa.
 - La asignación tampoco concede edición por cartera propia cuando el coordinador está desactivado en HubSpot o no se puede determinar su estado. Las demás autorizaciones se evalúan según sus propias reglas; el acceso real al estado requiere validación técnica en D02.
 - `401`/`403` acceso rechazado; `404` identidad inexistente según política aprobada; `503`/`502` perfil temporalmente indisponible o fallo del origen. Sin datos de perfil guardados como sustituto de la consulta. No exponer credenciales, información no autorizada o trazas internas.

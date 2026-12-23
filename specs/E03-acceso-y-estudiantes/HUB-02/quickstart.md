@@ -1,8 +1,10 @@
 # Validación de HUB-02
 
-1. Aplicar las migraciones de estudiantes solo en la base autorizada, según `base-de-datos/README.md`, y sincronizar negocios elegibles.
-2. En Development, configurar `HubSpot:ServiceKey` mediante User Secrets del worker. La API utiliza el mismo almacén local; no copiar el secreto a archivos versionados ni compartirlo. Confirmar que `HubSpot:PipelineId` tenga el mismo valor en API y worker para cada ambiente.
-3. Reiniciar la API y ejecutar el frontend por HTTPS según `README.md`. Iniciar sesión como Super admin o Coordinación y entrar a **Estudiantes**. Verificar la lista de activos y el selector de estados, seleccionar una fila y comprobar la ficha de solo lectura.
-4. En un entorno autorizado, comprobar también vacío, error de HubSpot, campos sin valor, estudiantes de otra coordinación, acceso sin sesión, paginación y navegación por teclado. No registrar nombres, cédulas o credenciales en los resultados.
+La validación integral con HubSpot se realizará durante la implementación usando la configuración y cuentas autorizadas del ambiente. No copiar secretos a archivos versionados ni registrar nombres, cédulas, correos, IDs CRM o respuestas crudas.
 
-Las pruebas automatizadas utilizan dobles y no acreditan la validación real de propiedades, permisos de HubSpot ni presentación del certificado. La consulta de estado se hace en lotes de hasta 100 negocios y los perfiles de la página con concurrencia limitada; no se usa caché ni se almacenan datos de perfil.
+1. Configurar el acceso de la API a HubSpot en el almacén de secretos del ambiente autorizado y confirmar que el alcance de lectura de propietarios requerido está habilitado. No usar una credencial de otra persona ni un token pegado en el navegador.
+2. Iniciar la API y el frontend según las instrucciones vigentes del repositorio. Iniciar sesión como Coordinación y abrir **Estudiantes**; confirmar que el filtro del encabezado de Coordinación inicia en la cartera resuelta desde el correo de esa cuenta.
+3. Cambiar el filtro de coordinación desde el encabezado y confirmar que se muestran las etiquetas visibles disponibles. Probar también Super admin y confirmar que inicia sin filtro de coordinación. Confirmar que el filtro de estado se presenta separado de la tabla e inicia en `Activo`.
+4. Buscar por nombre, apellido, cédula, especialidad y coordinación, incluyendo coincidencias que solo estén fuera de la página actual. Verificar que búsqueda, estado y coordinación se combinan antes de paginar. Al agregar columnas visibles futuras, confirmar que también participan en la búsqueda.
+5. Abrir una fila y comprobar nombre completo y campos acordados en el perfil de solo lectura. Revisar valores vacíos, owner ausente o ambiguo, error y lentitud de HubSpot, acceso sin sesión o con rol no permitido, teclado y pantallas pequeñas.
+6. Registrar únicamente resultado agregado, ambiente, fecha y fallos técnicos sanitizados. Las pruebas automatizadas con dobles no acreditan permisos, propiedades, asociaciones ni comportamiento real de HubSpot.
