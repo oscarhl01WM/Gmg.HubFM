@@ -41,6 +41,7 @@ public sealed class StudentDirectoryServiceTests
         var own = new StudentReference(Guid.NewGuid(), "deal-own", "contact-own");
         var other = new StudentReference(Guid.NewGuid(), "deal-other", "contact-other");
         var data = CreateData(own, other);
+        data.Owner = new StudentOwner("owner-a", "Coordinación A", SessionEmail);
         data.States["deal-own"] = "Activo";
         data.States["deal-other"] = "Activo";
         data.Profiles["deal-own"] = Profile("Propio", "Apellido", "Coordinación A", "owner-a");

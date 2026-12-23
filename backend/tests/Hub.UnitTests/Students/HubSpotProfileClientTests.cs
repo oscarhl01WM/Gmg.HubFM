@@ -44,7 +44,7 @@ public sealed class HubSpotProfileClientTests
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
             "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
-            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":null}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}"),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         });
 
@@ -156,7 +156,7 @@ public sealed class HubSpotProfileClientTests
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
             "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
-            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         });
 
@@ -172,7 +172,7 @@ public sealed class HubSpotProfileClientTests
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
             "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
-            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => Json("{\"id\":\"owner-a\",\"email\":\"coord@example.test\",\"archived\":true,\"userId\":null}")
         });
 
@@ -190,7 +190,7 @@ public sealed class HubSpotProfileClientTests
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
             "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
-            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => Json(ownerJson)
         });
 
@@ -208,7 +208,7 @@ public sealed class HubSpotProfileClientTests
             if (request.RequestUri!.AbsolutePath.EndsWith("/contact-a", StringComparison.Ordinal))
                 return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}");
             if (request.RequestUri.Query.Contains("archived=true", StringComparison.Ordinal))
-                return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":null}}");
+                return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}");
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
 
@@ -224,7 +224,7 @@ public sealed class HubSpotProfileClientTests
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
             "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
-            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => Json("{\"id\":\"other\",\"email\":\"coord@example.test\",\"archived\":false}")
         });
 
@@ -279,7 +279,7 @@ public sealed class HubSpotProfileClientTests
                 }
                 return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}");
             }
-            return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad\":null,\"coordinador_a_cargo\":null}}");
+            return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}");
         });
         var client = new HubSpotProfileClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.hubapi.com/") },
             (delay, _) => { delays.Add(delay); return Task.CompletedTask; });
