@@ -45,9 +45,11 @@ La implementación temporal se verificó con `dotnet test Hub.SyncWorker.sln --n
 
 La cuenta temporal no sustituye la credencial de servicio prevista. Debe acordarse cuándo retirarla y desactivarla al habilitar la identidad de permisos limitados.
 
-## Resultado histórico de pruebas con datos simulados
+## Resultados de pruebas con datos simulados
 
-Tras la refactorización se ejecutaron `dotnet test Hub.sln --no-restore -m:1` (310 pruebas aprobadas) y `dotnet test Hub.SyncWorker.sln --no-restore -m:1` (1 prueba aprobada, que verifica que el disparador está deshabilitado). Estas pruebas no sustituyen la validación funcional con SQL Server y HubSpot autorizados.
+Tras la refactorización y la implementación del cliente temporal se ejecutaron `dotnet test Hub.sln` (310 pruebas aprobadas), `dotnet test Hub.SyncWorker.sln --no-restore -m:1` (19 pruebas aprobadas para configuración y llamada del worker) y `npm run test` (69 pruebas aprobadas en 18 suites). Estas pruebas no sustituyen la validación funcional con SQL Server y HubSpot autorizados.
+
+### Resultados anteriores a la refactorización
 
 - Backend: 223 pruebas unitarias aprobadas con `dotnet test Hub.sln --no-restore`.
 - Worker: 70 pruebas unitarias aprobadas con `dotnet test Hub.SyncWorker.sln --no-restore`.

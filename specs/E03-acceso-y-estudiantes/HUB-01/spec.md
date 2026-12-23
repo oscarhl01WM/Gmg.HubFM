@@ -12,9 +12,9 @@
 
 ## Clarifications
 
-### Decisión arquitectónica posterior
+### Decisión arquitectónica posterior — 2026-12-23
 
-- La API consulta HubSpot, contiene las reglas de negocio y persiste la sincronización; el worker solo dispara la API y no consulta CRM ni base de datos. El inicio manual no lanza el worker. Ambos inicios usan el mismo caso de uso. Se autoriza implementar temporalmente el cliente con una cuenta Super admin exclusiva; su validación y programación quedan pendientes. La credencial de servicio de permisos limitados sigue prevista. Esta decisión sustituye las referencias anteriores al proceso hijo.
+- En la conversación de Codex de HUB-01 se indicó que la API debe consultar HubSpot, aplicar las reglas y persistir la sincronización, y que el worker solo debe disparar la API sin acceder a CRM ni a la base de datos. También se autorizó implementar temporalmente el cliente con una cuenta Super admin exclusiva. La persona solicitante confirmó que Marco Gamboa y Oscar Huertas aprobaron el cambio el 23 de diciembre de 2026. Ambos inicios usan el mismo caso de uso; la validación y programación quedan pendientes, así como la credencial de servicio de permisos limitados. Estas instrucciones sustituyen las referencias anteriores al proceso hijo. La trazabilidad, el impacto y los límites de la autorización constan en [HUB-01-D05 del plan](plan.md).
 
 
 
