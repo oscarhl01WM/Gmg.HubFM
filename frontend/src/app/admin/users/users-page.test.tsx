@@ -12,20 +12,6 @@ it("does not display administration forms when the API rejects access", async ()
   expect(screen.queryByRole("button", { name: "Crear usuario" })).not.toBeInTheDocument();
 });
 
-it("creates a user with a temporary password through the API", async () => {
-  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => [] } as Response);
-  render(<UsersPage />);
-  fireEvent.change(await screen.findByLabelText("Correo electrónico"), { target: { value: "person@example.test" } });
-  const form = screen.getByRole("button", { name: "Crear usuario" }).closest("form");
-  expect(form).toHaveAttribute("method", "post");
-  expect(form).toHaveAttribute("action", "/admin/users");
-  expect(screen.getByLabelText("Contraseña temporal")).toHaveAttribute("minlength", "8");
-  fireEvent.change(screen.getByLabelText("Contraseña temporal"), { target: { value: "Abcdefg1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Crear usuario" }));
-  await waitFor(() => expect(apiRequest).toHaveBeenCalledWith("/api/v1/admin/users", expect.objectContaining({ method: "POST" })));
-  expect(await screen.findByText(/cuenta creada/i)).toBeInTheDocument();
-});
-
 it("reactivates an account with an eight-character temporary password", async () => {
   const user = { id: "user-1", email: "person@example.test", role: "Coordination", status: "Deactivated", mustChangePassword: false };
   jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => [user] } as Response);
@@ -101,4 +87,11 @@ it("does not offer cross-portfolio editing to inactive or non-coordination accou
 
   await screen.findByText("inactive@example.test");
   expect(screen.queryByRole("button", { name: /edición transversal/i })).not.toBeInTheDocument();
+});
+
+it("only opens global coverage management after the users API authorizes access", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => [] } as Response);
+  render(<UsersPage />);
+  expect(await screen.findByRole("link", { name: "Administrar coberturas" })).toHaveAttribute("href", "/admin/users/coverages");
+  expect(screen.getByRole("link", { name: "Crear usuario" })).toHaveAttribute("href", "/admin/users/new");
 });

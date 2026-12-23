@@ -19,4 +19,5 @@ public enum AuthorizationReasonCode
 public sealed record AuthorizationDecision(
     bool Allowed,
     AuthorizationBasis AuthorizationBasis,
-    AuthorizationReasonCode ReasonCode);
+    AuthorizationReasonCode ReasonCode,
+    Guid? CoverageId = null);

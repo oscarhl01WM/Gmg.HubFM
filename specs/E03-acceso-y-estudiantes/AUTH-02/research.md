@@ -10,7 +10,7 @@
 - `HubDbContext` tiene cuentas y sesiones. EF Core/SQL Server está configurado y el correo de cuenta tiene índice único filtrado e intercalación sin distinción de mayúsculas. `base-de-datos/README.md` exige que cambios de esquema incluyan entidad/configuración, migración EF con metadata y snapshot, y SQL idempotente versionado en la raíz. La API no ejecuta migraciones al arrancar.
 - `SecurityEvent` solo guarda actor, acción, resultado y fecha. `SecurityEventSink` escribe a `ILogger`; no hay tabla durable de eventos. Para cubrir FR-014 se amplía el contrato/modelo con destino, base de autorización y motivo opcional, y se persisten cambios y decisiones de autorización de mutaciones y lecturas denegadas. `TargetType`/`TargetId` se exigen en cambios y decisiones, y pueden faltar en eventos sin objetivo. Las lecturas permitidas no generan evento. La auditoría de una mutación debe incluirse en la misma unidad transaccional que el cambio; no usar escritura fire-and-forget. Esto requiere que la interfaz de escritura sea esperable/asíncrona y que los casos de uso la integren en su límite transaccional. El plazo final de retención sigue pendiente; no se configura purga automática.
 - No hay entidades/controladores/UI de negocios ni servicio de cobertura. El modelo conceptual aprobado establece que `BUSINESS` guardará el ID del propietario `APP_USER`; AUTH-02 consumirá ese ID. Otro feature implementa el mapeo/sincronización desde HubSpot. AUTH-02 no necesita conocer ahora el objeto ni la propiedad CRM.
-- En frontend existe `frontend/src/app/users/users-page.tsx`; la lista se obtiene de la API administrativa. `session-navigation.tsx` oculta la opción Usuarios a Coordinación, pero eso es solo presentación. No hay middleware de ruta como barrera suficiente, así que el servidor conserva la responsabilidad de autorización.
+- En frontend existe `frontend/src/app/admin/users/users-page.tsx`; la lista se obtiene de la API administrativa. `session-navigation.tsx` oculta la opción Usuarios a Coordinación, pero eso es solo presentación. No hay middleware de ruta como barrera suficiente, así que el servidor conserva la responsabilidad de autorización.
 
 ## Decisiones de diseño
 
@@ -47,7 +47,7 @@
 
 ### Decisión: interfaz de cobertura consumida mediante contrato de Business
 
-**Racional**: las fechas, solapamientos e historial ya quedaron resueltos en la especificación. AUTH-03 mantiene los flujos y persistencia de coberturas; AUTH-02 debe consultar si el actor delegado tiene cobertura vigente para la cartera y fecha Costa Rica dadas. Si coinciden varias coberturas, cualquier autorización vigente válida basta; no existe prioridad.
+**Racional original**: AUTH-03 mantiene los flujos y persistencia de coberturas; AUTH-02 consulta la vigencia para actor delegado, cartera y fecha de Costa Rica. La premisa inicial de que cualquier cobertura vigente bastaba sin selección queda sustituida por la decisión posterior de AUTH-03: seleccionar la creada más recientemente y, ante empate, el menor ID según SQL Server, para conservar su referencia en auditoría. Las bases se evalúan en orden cartera propia, permiso transversal y cobertura; la fecha se deriva en servidor.
 
 **Alternativas consideradas**:
 

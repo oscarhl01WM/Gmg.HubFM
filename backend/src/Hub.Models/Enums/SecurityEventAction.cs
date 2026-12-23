@@ -15,4 +15,7 @@ public enum SecurityEventAction
     CrossPortfolioPermissionChanged,
     BusinessMutationDecision,
     BusinessReadDenied,
+    CoverageCreated,
+    CoverageDatesChanged,
+    CoverageRevoked,
 }
