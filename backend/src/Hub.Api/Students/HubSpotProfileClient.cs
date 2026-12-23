@@ -93,7 +93,7 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
     {
         var dealId = EscapeId(hubspotDealId);
         var contactId = EscapeId(hubspotContactId);
-        using var contact = await GetObjectAsync($"/crm/v3/objects/contacts/{contactId}?properties=firstname,lastname,cedula,correo,telefono_celular", cancellationToken);
+        using var contact = await GetObjectAsync($"/crm/v3/objects/contacts/{contactId}?properties=firstname,lastname,cedula,email,telefono_celular", cancellationToken);
         using var deal = await GetObjectAsync($"/crm/v3/objects/deals/{dealId}?properties=especialidad_tecnico,especialidad,coordinador_a_cargo", cancellationToken);
         VerifyId(contact.RootElement, hubspotContactId);
         VerifyId(deal.RootElement, hubspotDealId);
@@ -102,7 +102,7 @@ public sealed class HubSpotProfileClient(HttpClient client, Func<TimeSpan, Cance
         var firstName = ReadProperty(contactProperties, "firstname");
         var lastName = ReadProperty(contactProperties, "lastname");
         var identification = ReadProperty(contactProperties, "cedula");
-        var email = ReadProperty(contactProperties, "correo");
+        var email = ReadProperty(contactProperties, "email");
         var phone = ReadProperty(contactProperties, "telefono_celular");
         var specialty = ReadProperty(dealProperties, "especialidad_tecnico");
         if (string.IsNullOrWhiteSpace(specialty)) specialty = ReadProperty(dealProperties, "especialidad");

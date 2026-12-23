@@ -12,7 +12,7 @@ public sealed class HubSpotProfileClientTests
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":\"Apellido\",\"cedula\":\"identidad-sintetica\",\"correo\":\"persona@example.test\",\"telefono_celular\":\"8000\",\"other\":\"ignored\"}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":\"Apellido\",\"cedula\":\"identidad-sintetica\",\"email\":\"persona@example.test\",\"telefono_celular\":\"8000\",\"other\":\"ignored\"}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":\"Área técnica\",\"especialidad\":\"Área general\",\"coordinador_a_cargo\":\"owner-a\"}}"),
             "/crm/v3/owners/owner-a" => Json("{\"id\":\"owner-a\",\"userId\":\"different\",\"email\":\"coord@example.test\",\"firstName\":\"Persona\",\"lastName\":\"Coordinadora\",\"archived\":false}"),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
@@ -32,8 +32,8 @@ public sealed class HubSpotProfileClientTests
         Assert.Equal("Persona Coordinadora", profile.CoordinatorName);
         Assert.True(profile.CoordinatorActive);
         Assert.All(handler.Methods, method => Assert.Equal(HttpMethod.Get, method));
-        Assert.Contains(handler.Paths, path => path.Contains("properties=firstname%2Clastname%2Ccedula%2Ccorreo%2Ctelefono_celular", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("properties=firstname,lastname,cedula,correo,telefono_celular", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(handler.Paths, path => path.Contains("properties=firstname%2Clastname%2Ccedula%2Cemail%2Ctelefono_celular", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("properties=firstname,lastname,cedula,email,telefono_celular", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(handler.Paths, path => path.Contains("properties=especialidad_tecnico%2Cespecialidad%2Ccoordinador_a_cargo", StringComparison.OrdinalIgnoreCase)
             || path.Contains("properties=especialidad_tecnico,especialidad,coordinador_a_cargo", StringComparison.OrdinalIgnoreCase));
     }
@@ -43,7 +43,7 @@ public sealed class HubSpotProfileClientTests
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":\"Nombre\",\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}"),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         });
@@ -51,7 +51,21 @@ public sealed class HubSpotProfileClientTests
         var profile = await CreateClient(handler).ReadAsync("deal-a", "contact-a", default);
 
         Assert.Null(profile.LastName);
+        Assert.Null(profile.Email);
         Assert.Null(profile.CoordinatorId);
+    }
+
+    [Fact]
+    public async Task MissingEmailPropertyIsReportedAsUnavailable()
+    {
+        var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}"),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
     }
 
     [Theory]
@@ -67,7 +81,7 @@ public sealed class HubSpotProfileClientTests
         });
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"),
             "/crm/v3/objects/deals/deal-a" => Json(specialtyJson),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         });
@@ -155,7 +169,7 @@ public sealed class HubSpotProfileClientTests
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         });
@@ -171,7 +185,7 @@ public sealed class HubSpotProfileClientTests
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => Json("{\"id\":\"owner-a\",\"email\":\"coord@example.test\",\"archived\":true,\"userId\":null}")
         });
@@ -189,7 +203,7 @@ public sealed class HubSpotProfileClientTests
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => Json(ownerJson)
         });
@@ -206,7 +220,7 @@ public sealed class HubSpotProfileClientTests
         var handler = new FakeHandler(request =>
         {
             if (request.RequestUri!.AbsolutePath.EndsWith("/contact-a", StringComparison.Ordinal))
-                return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}");
+                return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}");
             if (request.RequestUri.Query.Contains("archived=true", StringComparison.Ordinal))
                 return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}");
             return new HttpResponseMessage(HttpStatusCode.NotFound);
@@ -223,7 +237,7 @@ public sealed class HubSpotProfileClientTests
     {
         var handler = new FakeHandler(request => request.RequestUri!.AbsolutePath switch
         {
-            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"),
+            "/crm/v3/objects/contacts/contact-a" => Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"),
             "/crm/v3/objects/deals/deal-a" => Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":\"owner-a\"}}"),
             _ => Json("{\"id\":\"other\",\"email\":\"coord@example.test\",\"archived\":false}")
         });
@@ -250,7 +264,7 @@ public sealed class HubSpotProfileClientTests
     [Fact]
     public async Task WrongContactId_IsNotAccepted()
     {
-        var handler = new FakeHandler(_ => Json("{\"id\":\"other\",\"properties\":{\"firstname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}"));
+        var handler = new FakeHandler(_ => Json("{\"id\":\"other\",\"properties\":{\"firstname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient(handler).ReadAsync("deal-a", "contact-a", default));
     }
 
@@ -277,7 +291,7 @@ public sealed class HubSpotProfileClientTests
                     response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
                     return response;
                 }
-                return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"correo\":null,\"telefono_celular\":null}}");
+                return Json("{\"id\":\"contact-a\",\"properties\":{\"firstname\":null,\"lastname\":null,\"cedula\":null,\"email\":null,\"telefono_celular\":null}}");
             }
             return Json("{\"id\":\"deal-a\",\"properties\":{\"especialidad_tecnico\":null,\"especialidad\":null,\"coordinador_a_cargo\":null}}");
         });
