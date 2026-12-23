@@ -3,6 +3,7 @@ import { UsersPage } from "./users-page";
 import { apiRequest } from "@/shared/utils/api-client";
 
 jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("./coverages-panel", () => ({ CoveragesPanel: () => <div>Panel global de coberturas</div> }));
 beforeEach(() => jest.clearAllMocks());
 
 it("does not display administration forms when the API rejects access", async () => {
@@ -101,4 +102,11 @@ it("does not offer cross-portfolio editing to inactive or non-coordination accou
 
   await screen.findByText("inactive@example.test");
   expect(screen.queryByRole("button", { name: /edición transversal/i })).not.toBeInTheDocument();
+});
+
+it("only opens global coverage management after the users API authorizes access", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => [] } as Response);
+  render(<UsersPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Administrar coberturas" }));
+  expect(screen.getByText("Panel global de coberturas")).toBeInTheDocument();
 });

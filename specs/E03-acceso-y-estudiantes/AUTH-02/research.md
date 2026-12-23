@@ -47,7 +47,7 @@
 
 ### Decisión: interfaz de cobertura consumida mediante contrato de Business
 
-**Racional**: las fechas, solapamientos e historial ya quedaron resueltos en la especificación. AUTH-03 mantiene los flujos y persistencia de coberturas; AUTH-02 debe consultar si el actor delegado tiene cobertura vigente para la cartera y fecha Costa Rica dadas. Si coinciden varias coberturas, cualquier autorización vigente válida basta; no existe prioridad.
+**Racional original**: AUTH-03 mantiene los flujos y persistencia de coberturas; AUTH-02 consulta la vigencia para actor delegado, cartera y fecha de Costa Rica. La premisa inicial de que cualquier cobertura vigente bastaba sin selección queda sustituida por la decisión posterior de AUTH-03: seleccionar la creada más recientemente y, ante empate, el menor ID según SQL Server, para conservar su referencia en auditoría. Las bases se evalúan en orden cartera propia, permiso transversal y cobertura; la fecha se deriva en servidor.
 
 **Alternativas consideradas**:
 

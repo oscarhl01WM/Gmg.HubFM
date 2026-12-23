@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/shared/utils/api-client";
+import { CoveragesPanel } from "./coverages-panel";
 
 type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean; canEditAcrossPortfolios: boolean };
 
 export function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [authorized, setAuthorized] = useState(false);
+  const [showCoverages, setShowCoverages] = useState(false);
   const [message, setMessage] = useState("");
   const [reactivating, setReactivating] = useState<User | null>(null);
   const [changingCrossPortfolio, setChangingCrossPortfolio] = useState<string | null>(null);
@@ -95,6 +97,8 @@ export function UsersPage() {
   return <>
     {message && <p className="status-message" role="status">{message}</p>}
     {authorized && <>
+      <button type="button" aria-expanded={showCoverages} onClick={() => setShowCoverages(value => !value)}>{showCoverages ? "Cerrar coberturas" : "Administrar coberturas"}</button>
+      {showCoverages && <CoveragesPanel />}
       <section className="panel form-panel" aria-labelledby="new-user-heading">
         <h2 id="new-user-heading">Crear usuario</h2>
         <form className="hub-form" method="post" action="/users" onSubmit={create}>

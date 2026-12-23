@@ -110,6 +110,7 @@ public sealed class AccountFreshnessTests
         {
             var table = new DataTable();
             table.Columns.Add("Id", typeof(Guid));
+            table.Columns.Add("CanEditAcrossPortfolios", typeof(bool));
             table.Columns.Add("CreatedAtUtc", typeof(DateTimeOffset));
             table.Columns.Add("CreatedByUserId", typeof(Guid));
             table.Columns.Add("Email", typeof(string));
@@ -117,7 +118,7 @@ public sealed class AccountFreshnessTests
             table.Columns.Add("PasswordHash", typeof(string));
             table.Columns.Add("Role", typeof(int));
             table.Columns.Add("Status", typeof(int));
-            table.Rows.Add(accountId, DateTimeOffset.UnixEpoch, DBNull.Value, "person@example.test",
+            table.Rows.Add(accountId, false, DateTimeOffset.UnixEpoch, DBNull.Value, "person@example.test",
                 false, "synthetic-hash", (int)UserRole.Coordination, (int)status);
             return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(table.CreateDataReader()));
         }

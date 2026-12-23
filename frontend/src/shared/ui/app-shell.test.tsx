@@ -32,7 +32,7 @@ describe("AppShell", () => {
     jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ email: "person@example.test", role: "SuperAdmin", mustChangePassword: false }) } as Response);
     render(<AppShell><h1>Usuarios</h1></AppShell>);
 
-    const users = await screen.findByRole("link", { name: "Usuarios" });
+    const users = await screen.findByRole("link", { name: "Usuarios y coberturas" });
     expect(users).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
     const account = screen.getByRole("button", { name: /person@example\.test/i });
@@ -53,7 +53,7 @@ describe("AppShell", () => {
     jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ email: "person@example.test", role: "Coordination", mustChangePassword: false }) } as Response);
     render(<AppShell><h1>Inicio</h1></AppShell>);
     await screen.findByRole("button", { name: /person@example\.test/i });
-    expect(screen.queryByRole("link", { name: "Usuarios" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Usuarios y coberturas" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Administración" })).not.toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe("AppShell", () => {
     fireEvent.click(await screen.findByRole("button", { name: /person@example\.test/i }));
     expect(screen.getByRole("link", { name: "Cambiar contraseña" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Usuarios" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Usuarios y coberturas" })).not.toBeInTheDocument();
   });
 });
 

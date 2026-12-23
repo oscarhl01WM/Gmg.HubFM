@@ -20,7 +20,7 @@ Las reglas se evalúan con cuenta y sesión vigentes. Toda autorización de edic
 | Super admin activo | Cualquier cartera | Cualquier negocio activo | Sí, conforme a AUTH-01/AUTH-03 y los permisos globales definidos |
 | Cualquier actor sobre negocio histórico | Lectura según permisos de consulta | Denegada | No cambia esta regla |
 
-La coordinación cubierta administra coberturas de su propia cartera aunque las haya creado Super admin. La persona delegada consulta únicamente sus coberturas recibidas y ve coordinación otorgante, fechas y estado; no las edita ni revoca. Super admin administra globalmente todas las coberturas. Cada cobertura vence al terminar su rango; revocar requiere confirmación y conserva registro e historial. Cobertura usa fechas de Costa Rica, `inicio <= fecha <= fin`. Dos delegaciones solapadas pueden autorizar a sus respectivos delegados sin precedencia. Un cambio de fechas afecta decisiones futuras; los eventos pasados permanecen inmutables.
+La coordinación cubierta administra coberturas de su propia cartera aunque las haya creado Super admin. La persona delegada consulta únicamente sus coberturas recibidas y ve coordinación otorgante, fechas y estado; no las edita ni revoca. Super admin administra globalmente todas las coberturas. Cada cobertura vence al terminar su rango; revocar requiere confirmación y conserva registro e historial. Cobertura usa la fecha de Costa Rica derivada en servidor, `inicio <= fecha <= fin`. Las coberturas solapadas pueden autorizar a sus respectivas personas delegadas. Si varias son elegibles para la misma decisión, se selecciona la de creación más reciente y, en empate, el menor ID según SQL Server. Un cambio de fechas afecta decisiones futuras; los eventos pasados permanecen inmutables.
 
 Si el ID de propietario local falta o no resuelve a una cuenta, la regla propia/cobertura no autoriza. Si la cuenta propietaria existe pero está inactiva, no obtiene edición propia; una cobertura vigente de otra persona se sigue evaluando con el ID de esa cartera. AUTH-02 no compara correos ni consulta HubSpot. El feature propietario del mapeo establece la relación local usando la correspondencia aprobada por email; HUB-01 no carga ese dato. Super admin y el permiso transversal se evalúan por separado. HubSpot no recibe escrituras.
 
@@ -83,7 +83,7 @@ Entrada semántica:
 - Fecha local de Costa Rica para la evaluación.
 - Estado actual de permiso transversal y resultado actual de cobertura desde AUTH-03.
 
-Resultado semántico: permitido/denegado y código interno de motivo. La autorización se evalúa en la misma operación que ejecuta el cambio o inmediatamente antes, con control de concurrencia apropiado; las autorizaciones no se guardan en claims ni se reutilizan tras cambios de cuenta, permiso, cobertura o estado del negocio.
+Resultado semántico: permitido/denegado y código interno de motivo. Para una mutación de Coordinación se registra una única base en este orden: cartera propia, permiso transversal y cobertura vigente. La base de cobertura incluye el ID seleccionado. La autorización se evalúa en la misma operación que ejecuta el cambio o inmediatamente antes, con control de concurrencia apropiado; las autorizaciones no se guardan en claims ni se reutilizan tras cambios de cuenta, permiso, cobertura o estado del negocio.
 
 ### Operaciones masivas
 
@@ -92,6 +92,8 @@ El servidor evalúa cada negocio por separado y devuelve resultado por elemento.
 ## Auditoría
 
 Las mutaciones protegidas, sus decisiones permitidas/denegadas, las decisiones denegadas de lectura y los cambios administrativos registran actor (si está disponible), instante UTC, acción, resultado y tipo de objetivo. Cada decisión de autorización registra también `AuthorizationBasis` (cartera propia, cobertura vigente, permiso transversal, Super admin o denegada); `Reason` conserva el motivo cuando esté disponible. Las lecturas permitidas no generan evento. `TargetType` es obligatorio para cambios y decisiones; `TargetId` es obligatorio para cambios y decisiones sobre un registro, y puede faltar cuando la lectura denegada apunta a una colección o en eventos sin recurso, como inicio de sesión. El evento de una mutación se confirma dentro de la misma unidad transaccional que el cambio; si no se puede guardar, no se confirma la mutación. No se usa escritura fire-and-forget. No se incluye contraseña, cookie, token, enlace, secreto ni payload sensible. El almacenamiento es durable y no se configura purga automática mientras P-12 siga pendiente. Cambiar la vigencia de cobertura no altera los eventos históricos.
+
+AUTH-03 sustituye la premisa anterior de omitir el identificador: una nueva decisión permitida con base `ActiveCoverage` registra `CoverageId`; las demás bases y los eventos previos pueden tenerlo nulo. Una decisión permitida documenta la autorización evaluada, no prueba por sí sola que se haya confirmado un cambio de negocio. Los futuros consumidores deben integrar decisión, cambio y control de concurrencia en una misma transacción, como describe el [contrato de AUTH-03](../../AUTH-03/contracts/autorizacion-auditoria.md).
 
 ## Dependencias y límites
 

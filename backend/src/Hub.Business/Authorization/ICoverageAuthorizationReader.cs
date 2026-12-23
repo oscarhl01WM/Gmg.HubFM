@@ -1,8 +1,10 @@
-namespace Hub.Business.Authorization;
+﻿namespace Hub.Business.Authorization;
+
+public sealed record CoverageAuthorizationMatch(Guid CoverageId, Guid CreatedByAccountId, DateTimeOffset CreatedAtUtc);
 
 public interface ICoverageAuthorizationReader
 {
-    Task<bool> HasActiveCoverageAsync(
+    Task<CoverageAuthorizationMatch?> FindActiveCoverageAsync(
         Guid delegateAccountId,
         Guid portfolioOwnerAccountId,
         DateOnly localDate,

@@ -44,6 +44,7 @@ public sealed class CoordinationBusinessAuthorizationTests
         var coordinator = fixture.AddAccount(UserRole.Coordination);
         var owner = fixture.AddAccount(UserRole.Coordination);
         fixture.CoveredDates.Add(new DateOnly(year, month, day));
+        fixture.UtcNow = new DateTimeOffset(year, month, day, 12, 0, 0, TimeSpan.Zero);
 
         var decision = await fixture.AuthorizeAsync(coordinator.Id, ProtectedBusinessAction.Mutate,
             Guid.NewGuid(), BusinessLifecycleState.Active, owner.Id, new DateOnly(year, month, day));
@@ -152,14 +153,56 @@ public sealed class CoordinationBusinessAuthorizationTests
         Assert.Equal(businessId.ToString("D"), securityEvent.TargetId);
     }
 
+    [Fact]
+    public async Task CoverageDecisionRecordsCoverageAndUsesServerDate()
+    {
+        var fixture = new Fixture();
+        var actor = fixture.AddAccount(UserRole.Coordination);
+        var owner = fixture.AddAccount(UserRole.Coordination);
+        fixture.CoveredDates.Add(new DateOnly(2026, 12, 22));
+        var decision = await fixture.AuthorizeAsync(actor.Id, ProtectedBusinessAction.Mutate, Guid.NewGuid(),
+            BusinessLifecycleState.Active, owner.Id, new DateOnly(1900, 1, 1));
+        Assert.Equal(AuthorizationBasis.ActiveCoverage, decision.AuthorizationBasis);
+        Assert.NotNull(decision.CoverageId);
+        Assert.Equal(decision.CoverageId, Assert.Single(fixture.Events).CoverageId);
+        Assert.Equal(new DateOnly(2026, 12, 22), fixture.LastCoverageDate);
+    }
+
+    [Fact]
+    public async Task ZoneFailureDoesNotPreventOwnPortfolioButDeniesCoverage()
+    {
+        var fixture = new Fixture();
+        var actor = fixture.AddAccount(UserRole.Coordination);
+        var owner = fixture.AddAccount(UserRole.Coordination);
+        var service = new BusinessAuthorizationService(fixture, fixture, fixture, fixture,
+            new Hub.Business.Coverages.LocalDateProvider(fixture, _ => throw new TimeZoneNotFoundException()));
+        var own = await service.AuthorizeAsync(new(actor.Id, ProtectedBusinessAction.Mutate,
+            Guid.NewGuid(), BusinessLifecycleState.Active, actor.Id, null), default);
+        var covered = await service.AuthorizeAsync(new(actor.Id, ProtectedBusinessAction.Mutate,
+            Guid.NewGuid(), BusinessLifecycleState.Active, owner.Id, null), default);
+        Assert.Equal(AuthorizationBasis.OwnPortfolio, own.AuthorizationBasis);
+        Assert.False(covered.Allowed);
+        Assert.Equal(AuthorizationReasonCode.MissingLocalDate, covered.ReasonCode);
+    }
+    [Fact]
+    public async Task CoverageReadFailureNeverGrantsAccess()
+    {
+        var fixture = new Fixture { FailCoverageRead = true };
+        var actor = fixture.AddAccount(UserRole.Coordination);
+        var owner = fixture.AddAccount(UserRole.Coordination);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.AuthorizeAsync(actor.Id, ProtectedBusinessAction.Mutate,
+            Guid.NewGuid(), BusinessLifecycleState.Active, owner.Id, null));
+        Assert.Empty(fixture.Events);
+    }
     private sealed class Fixture : IUserAccountRepository, ICoverageAuthorizationReader, ISecurityEventSink, IClock
     {
         private readonly Dictionary<Guid, UserAccount> _accounts = [];
         public List<SecurityEvent> Events { get; } = [];
         public HashSet<DateOnly> CoveredDates { get; } = [];
         public int CoverageChecks { get; private set; }
+        public bool FailCoverageRead { get; set; }
         public DateOnly? LastCoverageDate { get; private set; }
-        public DateTimeOffset UtcNow => new(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         public BusinessAuthorizationService Service { get; }
 
         public Fixture() => Service = new(this, this, this, this);
@@ -192,12 +235,13 @@ public sealed class CoordinationBusinessAuthorizationTests
         public Task AddAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task UpdateAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<bool> HasActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId,
+        public Task<CoverageAuthorizationMatch?> FindActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId,
             DateOnly localDate, CancellationToken cancellationToken)
         {
+            if (FailCoverageRead) throw new InvalidOperationException("coverage unavailable");
             CoverageChecks++;
             LastCoverageDate = localDate;
-            return Task.FromResult(CoveredDates.Contains(localDate));
+            return Task.FromResult<CoverageAuthorizationMatch?>(CoveredDates.Contains(localDate) ? new(Guid.Parse("00000000-0000-0000-0000-000000000001"), portfolioOwnerAccountId, UtcNow) : null);
         }
 
         public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)

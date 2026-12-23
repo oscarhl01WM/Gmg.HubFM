@@ -1,15 +1,8 @@
-namespace Hub.Business.Authorization;
+﻿namespace Hub.Business.Authorization;
 
-/// <summary>AUTH-03 replaces this fail-closed provider when coverage storage is delivered.</summary>
+/// <summary>Sustituto que niega cobertura cuando no se dispone de un proveedor.</summary>
 public sealed class NoCoverageAuthorizationReader : ICoverageAuthorizationReader
 {
-    public Task<bool> HasActiveCoverageAsync(
-        Guid delegateAccountId,
-        Guid portfolioOwnerAccountId,
-        DateOnly localDate,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(false);
-    }
+    public Task<CoverageAuthorizationMatch?> FindActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId,
+        DateOnly localDate, CancellationToken cancellationToken) => Task.FromResult<CoverageAuthorizationMatch?>(null);
 }

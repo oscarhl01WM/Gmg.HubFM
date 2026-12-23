@@ -1,0 +1,104 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { OwnedCoverages } from "./owned-coverages";
+import { createCoverageClient, CoverageApiError } from "@/shared/coverage/coverage-client";
+
+jest.mock("@/shared/coverage/coverage-client", () => ({ ...jest.requireActual("@/shared/coverage/coverage-client"), createCoverageClient: jest.fn() }));
+const mockedClient = jest.mocked(createCoverageClient);
+
+describe("coberturas de mi cartera", () => {
+  const list = jest.fn();
+  const candidates = jest.fn();
+  const create = jest.fn();
+  const revoke = jest.fn();
+  const changeDates = jest.fn();
+  const get = jest.fn();
+  beforeEach(() => {
+    jest.clearAllMocks();
+    list.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 0 });
+    candidates.mockResolvedValue({ items: [{ id: "delegate", label: "delegate@example.test" }], page: 1, pageSize: 50, totalCount: 1 });
+    create.mockResolvedValue({ id: "coverage" });
+    mockedClient.mockReturnValue({ list, candidates, create, revoke, changeDates, get } as unknown as ReturnType<typeof createCoverageClient>);
+  });
+
+  it("creates a coverage with calendar dates and a session-derived portfolio", async () => {
+    render(<OwnedCoverages />);
+    const select = await screen.findByLabelText("Persona delegada");
+    await screen.findByText("delegate@example.test");
+    fireEvent.change(select, { target: { value: "delegate" } });
+    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ delegateAccountId: "delegate", startDate: "2026-12-01", endDate: "2026-12-05" }));
+  });
+
+  it("reports an empty list", async () => {
+    render(<OwnedCoverages />);
+    expect(await screen.findByText("No hay coberturas para tu cartera.")).toBeInTheDocument();
+  });
+  it("does not revoke when confirmation is cancelled", async () => {
+    list.mockResolvedValue({ items: [{ id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "owner", label: "owner@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" }], page: 1, pageSize: 50, totalCount: 1 });
+    const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      render(<OwnedCoverages />);
+      fireEvent.click(await screen.findByRole("button", { name: "Revocar" }));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(revoke).not.toHaveBeenCalled();
+    } finally { confirm.mockRestore(); }
+  });
+
+  it("does not offer edits for revoked coverage", async () => {
+    list.mockResolvedValue({ items: [{ id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "owner", label: "owner@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Revoked", suspended: false, version: "AQ==" }], page: 1, pageSize: 50, totalCount: 1 });
+    render(<OwnedCoverages />);
+    await screen.findByText("Revocada");
+    expect(screen.queryByRole("button", { name: "Editar fechas" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Revocar" })).not.toBeInTheDocument();
+  });
+
+  it("retains the entered dates and requires reload after a conflict", async () => {
+    const item = { id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "owner", label: "owner@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" };
+    list.mockResolvedValue({ items: [item], page: 1, pageSize: 50, totalCount: 1 });
+    changeDates.mockRejectedValue(new CoverageApiError(409, "Cambio simultáneo"));
+    get.mockResolvedValue({ ...item, endDate: "2026-12-08", version: "Ag==" });
+    render(<OwnedCoverages />);
+    fireEvent.click(await screen.findByRole("button", { name: "Editar fechas" }));
+    fireEvent.change(screen.getByLabelText("Nuevo fin"), { target: { value: "2026-12-10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar fechas" }));
+    expect(await screen.findByRole("button", { name: "Recargar cobertura" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar fechas" })).toBeDisabled();
+    expect(screen.getByLabelText("Nuevo fin")).toHaveValue("2026-12-10");
+    fireEvent.click(screen.getByRole("button", { name: "Recargar cobertura" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Guardar fechas" })).not.toBeDisabled());
+    expect(screen.getByLabelText("Nuevo fin")).toHaveValue("2026-12-10");
+  });
+  it("rejects an inverted range without sending it", async () => {
+    render(<OwnedCoverages />);
+    await screen.findByText("delegate@example.test");
+    fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
+    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-10" } });
+    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    expect(await screen.findByText("Selecciona una persona y un rango de fechas válido.")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("revokes only after confirmation", async () => {
+    list.mockResolvedValue({ items: [{ id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "owner", label: "owner@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" }], page: 1, pageSize: 50, totalCount: 1 });
+    revoke.mockResolvedValue({});
+    const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      render(<OwnedCoverages />);
+      fireEvent.click(await screen.findByRole("button", { name: "Revocar" }));
+      await waitFor(() => expect(revoke).toHaveBeenCalledWith("coverage", "AQ=="));
+    } finally { confirm.mockRestore(); }
+  });
+  it("keeps the form controls focusable by keyboard", async () => {
+    render(<OwnedCoverages />);
+    await screen.findByText("delegate@example.test");
+    const delegate = screen.getByLabelText("Persona delegada");
+    delegate.focus();
+    expect(delegate).toHaveFocus();
+    const start = screen.getByLabelText("Fecha de inicio");
+    start.focus();
+    expect(start).toHaveFocus();
+  });
+});

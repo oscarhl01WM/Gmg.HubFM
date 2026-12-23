@@ -43,9 +43,9 @@ internal sealed class CoordinationBusinessAuthorizationTestsFixture : IUserAccou
     public Task AddAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task UpdateAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<bool> HasActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId,
+    public Task<CoverageAuthorizationMatch?> FindActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId,
         DateOnly localDate, CancellationToken cancellationToken) =>
-        Task.FromResult(CoveredDates.Contains(localDate));
+        Task.FromResult<CoverageAuthorizationMatch?>(CoveredDates.Contains(localDate) ? new(Guid.Parse("00000000-0000-0000-0000-000000000001"), portfolioOwnerAccountId, UtcNow) : null);
 
     public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
     {

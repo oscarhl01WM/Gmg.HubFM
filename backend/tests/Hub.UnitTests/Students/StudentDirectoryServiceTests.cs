@@ -160,8 +160,8 @@ public sealed class StudentDirectoryServiceTests
         public Task<int> CountActiveSuperAdminsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task AddAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task UpdateAsync(UserAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> HasActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId, DateOnly localDate,
-            CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<CoverageAuthorizationMatch?> FindActiveCoverageAsync(Guid delegateAccountId, Guid portfolioOwnerAccountId, DateOnly localDate,
+            CancellationToken cancellationToken) => Task.FromResult<CoverageAuthorizationMatch?>(null);
         public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
         {
             Events.Add(securityEvent);

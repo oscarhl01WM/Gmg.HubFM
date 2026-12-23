@@ -113,6 +113,8 @@ frontend/src/shared/components/
 
 **Decisión de estructura**: se extiende el modelo de identidad y la administración de usuarios existente. La política vive en `Hub.Business/Authorization`, separada de controladores y componentes. `StudentDirectoryService` consulta esa política por actor y estudiante antes de pedir estado/perfil al adaptador HUB-01; el adaptador CRM no decide permisos. La abstracción para leer coberturas se declara en Business y AUTH-03 entrega su implementación. AUTH-02 no crea entidad de negocio, sincronización propietaria ni endpoints de edición; no se crea `src/features` ni una capa .NET nueva. La siguiente migración y su script corresponden a `005-auth-02-permisos-y-eventos.sql`, después de los scripts `001`–`004` existentes.
 
+**Actualización posterior de AUTH-03**: la consulta ya no se limita a un indicador de vigencia: selecciona una cobertura concreta y permite registrar su ID en decisiones nuevas. La prioridad y la compatibilidad de eventos anteriores se detallan en [el contrato de autorización y auditoría de AUTH-03](../AUTH-03/contracts/autorizacion-auditoria.md). Las referencias anteriores a dependencias pendientes describen el momento original de planificación; la mutación real de negocios continúa dependiendo de P-06 y de sus consumidores.
+
 ## Complejidad
 
 | Decisión de diseño | Motivo | Alternativa más simple descartada | Aprobación/referencia |
