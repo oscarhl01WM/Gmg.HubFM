@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import StudentProfilePage from "./page";
 
-jest.mock("@/shared/components/app-shell", () => ({
+jest.mock("@/shared/components/app-shell/app-shell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 jest.mock("./student-profile", () => ({ StudentProfile: () => <div>student profile</div> }));

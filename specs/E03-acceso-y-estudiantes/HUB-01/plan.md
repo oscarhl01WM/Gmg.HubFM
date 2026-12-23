@@ -84,14 +84,14 @@ frontend/src/app/admin/synchronization/             # ruta existente; falta inte
 frontend/src/app/admin/synchronization/*.test.tsx
 ```
 
-El cliente de HubSpot para consultas de perfil en API y el del worker pueden tener modelos propios; decidir reutilización sin acoplar soluciones ni duplicar reglas de negocio. El archivo `frontend/src/shared/components/app-shell.tsx`, `Program.cs`, la configuración de paquetes, contratos HTTP y los mecanismos de identidad son puntos compartidos: acordar propiedad y cambios en la feature/PR antes de trabajo paralelo.
+El cliente de HubSpot para consultas de perfil en API y el del worker pueden tener modelos propios; decidir reutilización sin acoplar soluciones ni duplicar reglas de negocio. El archivo `frontend/src/shared/components/app-shell/app-shell.tsx`, `Program.cs`, la configuración de paquetes, contratos HTTP y los mecanismos de identidad son puntos compartidos: acordar propiedad y cambios en la feature/PR antes de trabajo paralelo.
 
 ### Coordinación de archivos y dependencias
 
 - HUB-01 coordina los contratos públicos y el canal privado del proceso hijo con AUTH y HUB-02. La autenticación se reutiliza para los endpoints locales; HUB-02 implementó la lectura de perfiles para ambos roles. La validación real y los permisos de edición por registro siguen pendientes.
 - `backend/src/Hub.Api/Program.cs` pertenece a la composición compartida de la API; coordinar con AUTH-01/02 cualquier registro. No conectar endpoints funcionales antes de sus decisiones y controles.
 - `backend/Directory.Packages.props` mantiene las versiones del backend; coordinar cambios de paquetes con las features que consuman la solución. El worker separado conserva configuración propia alineada y sin credenciales.
-- `frontend/src/shared/components/app-shell.tsx` es navegación compartida; coordinar su modificación con la feature responsable de la interfaz y no usar la visibilidad como autorización.
+- `frontend/src/shared/components/app-shell/app-shell.tsx` es navegación compartida; coordinar su modificación con la feature responsable de la interfaz y no usar la visibilidad como autorización.
 - El contrato de lista, búsqueda, filtro por coordinación y perfil afecta HUB-02. El owner ID se resuelve en servidor por el correo de la cuenta autenticada y no se expone al navegador. La validación con HubSpot real se ejecutará durante HUB-02; la sincronización y los endpoints internos siguen dependiendo de AUTH-01/02 y D05.
 
 ## Complejidad y límites

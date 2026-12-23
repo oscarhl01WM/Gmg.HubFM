@@ -56,7 +56,7 @@ npm run build
 
 ## Estructura
 
-- `frontend/src/app`: rutas y composición de Next.js.
+- `frontend/src/app`: rutas y composición de Next.js, organizadas en `admin`, `coordination` y `shared`. Usuarios se encuentra en `/admin/users`; inicio de sesión y cambio o recuperación de contraseña están bajo `/shared`. Las URL anteriores redirigen a su nueva ubicación.
 - `frontend/src/shared`: componentes y utilidades verdaderamente compartidos.
 - `backend/src/Hub.Api`: interfaz HTTP, controladores y configuración de la API.
 - `backend/src/Hub.Business`: servicios, casos de uso, lógica, DTOs y contratos de repositorio.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 
 export default function ForgotPasswordPage() {
   return <AppShell><div className="page-heading"><p className="eyebrow">Acceso</p><h1>Recuperar contraseña</h1></div>
@@ -10,7 +10,7 @@ export default function ForgotPasswordPage() {
         <label htmlFor="preview-email">Correo electrónico</label>
         <input id="preview-email" type="email" placeholder="persona@ejemplo.com" disabled />
         <button type="button" disabled>Enviar enlace</button>
-        <Link href="/login">Volver a iniciar sesión</Link>
+        <Link href="/shared/login">Volver a iniciar sesión</Link>
       </div>
     </section></AppShell>;
 }

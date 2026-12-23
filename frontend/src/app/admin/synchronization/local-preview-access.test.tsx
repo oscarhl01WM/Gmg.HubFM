@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { LocalPreviewAccess } from "./local-preview-access";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
-jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 jest.mock("./local-preview-panel", () => ({ LocalPreviewPanel: () => <div>Lectura habilitada</div> }));
 
 afterEach(() => jest.resetAllMocks());

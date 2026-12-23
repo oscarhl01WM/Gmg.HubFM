@@ -1,7 +1,7 @@
-import { apiRequest } from "./api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { getStudent, getStudents } from "./students-api";
 
-jest.mock("./api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 afterEach(() => jest.resetAllMocks());
 
 it("consulta el estado seleccionado a través de la API del Hub", async () => {

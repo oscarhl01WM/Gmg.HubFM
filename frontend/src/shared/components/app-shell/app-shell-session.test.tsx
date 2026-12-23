@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { AppShell } from "@/shared/components/app-shell";
-import { apiRequest } from "@/shared/utils/api-client";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 let mockPathname = "/";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ usePathname: () => mockPathname, useRouter: () => ({ push: mockPush, refresh: jest.fn() }) }));
-jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 
 beforeEach(() => {
   mockPathname = "/";
@@ -28,7 +28,7 @@ describe("AppShell", () => {
   });
 
   it("marks Usuarios as current and places account actions in a disclosure", async () => {
-    mockPathname = "/users";
+    mockPathname = "/admin/users";
     jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ email: "person@example.test", role: "SuperAdmin", mustChangePassword: false }) } as Response);
     render(<AppShell><h1>Usuarios</h1></AppShell>);
 
@@ -73,7 +73,7 @@ describe("AppShell", () => {
     render(<AppShell><h1>Inicio</h1></AppShell>);
     fireEvent.click(await screen.findByRole("button", { name: /person@example\.test/i }));
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/shared/login"));
     expect(apiRequest).toHaveBeenCalledWith("/api/v1/auth/session", { method: "DELETE" });
   });
 

@@ -59,7 +59,7 @@ HUB-02 ofrece a Super admin y Coordinación una lista paginada y una ficha de es
 
 ## Estructura del proyecto
 
-Se reutilizan los proyectos existentes. El trabajo de implementación previsto toca `backend/src/Hub.Api/Controllers/StudentsController.cs`, `backend/src/Hub.Api/Students/HubSpotProfileClient.cs` y el lector de propietarios, `backend/src/Hub.Business/Students/StudentContracts.cs`, `backend/src/Hub.Business/Students/StudentDirectoryService.cs`, `frontend/src/app/shared/students/students-list.tsx`, `frontend/src/app/shared/students/[id]/student-profile.tsx` y `frontend/src/shared/utils/students-api.ts`. Los contratos compartidos se coordinan en `specs/E03-acceso-y-estudiantes/HUB-01/contracts/api-y-worker.md` y el contrato específico de lista está en `contracts/students-list.md`.
+Se reutilizan los proyectos existentes. El trabajo de implementación previsto toca `backend/src/Hub.Api/Controllers/StudentsController.cs`, `backend/src/Hub.Api/Students/HubSpotProfileClient.cs` y el lector de propietarios, `backend/src/Hub.Business/Students/StudentContracts.cs`, `backend/src/Hub.Business/Students/StudentDirectoryService.cs`, `frontend/src/app/shared/students/students-list.tsx`, `frontend/src/app/shared/students/[id]/student-profile.tsx` y `frontend/src/shared/utils/students-api/students-api.ts`. Los contratos compartidos se coordinan en `specs/E03-acceso-y-estudiantes/HUB-01/contracts/api-y-worker.md` y el contrato específico de lista está en `contracts/students-list.md`.
 
 ## Complejidad y validación
 

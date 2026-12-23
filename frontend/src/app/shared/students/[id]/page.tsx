@@ -1,4 +1,4 @@
-import { AppShell } from "@/shared/components/app-shell";
+import { AppShell } from "@/shared/components/app-shell/app-shell";
 import Link from "next/link";
 import { StudentProfile } from "./student-profile";
 import styles from "./student-profile.module.css";

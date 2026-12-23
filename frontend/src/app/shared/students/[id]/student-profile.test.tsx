@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { getStudent } from "@/shared/utils/students-api";
+import { getStudent } from "@/shared/utils/students-api/students-api";
 import { StudentProfile } from "./student-profile";
 
-jest.mock("@/shared/utils/students-api", () => ({
-  ...jest.requireActual("@/shared/utils/students-api"),
+jest.mock("@/shared/utils/students-api/students-api", () => ({
+  ...jest.requireActual("@/shared/utils/students-api/students-api"),
   getStudent: jest.fn(),
 }));
 afterEach(() => jest.resetAllMocks());

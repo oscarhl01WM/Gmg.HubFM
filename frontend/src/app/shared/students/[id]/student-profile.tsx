@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { displayStudentValue, getStudent, type StudentProfile as Student } from "@/shared/utils/students-api";
+import { displayStudentValue, getStudent, type StudentProfile as Student } from "@/shared/utils/students-api/students-api";
 import styles from "./student-profile.module.css";
 
 function initials(name: string | null): string {

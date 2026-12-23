@@ -5,7 +5,7 @@ import {
   LocalPreviewError,
   runLocalPreview,
   type LocalPreviewReport,
-} from "@/shared/utils/local-preview-api";
+} from "@/shared/utils/local-preview-api/local-preview-api";
 import styles from "./local-preview-panel.module.css";
 
 export function LocalPreviewPanel() {

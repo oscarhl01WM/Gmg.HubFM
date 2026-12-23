@@ -31,7 +31,7 @@ No hay prerrequisitos técnicos nuevos fuera de los contratos documentados en `c
 - [X] T001 [P] [US1] Probar lectura de `contact.lastname` y propiedad ausente en `backend/tests/Hub.UnitTests/Students/HubSpotProfileClientTests.cs`.
 - [X] T002 [P] [US1] Probar nombre completo con nombre, apellido y valores vacíos en `backend/tests/Hub.UnitTests/Students/StudentDirectoryServiceTests.cs`.
 - [X] T003 [US1] Probar búsqueda por nombre, apellido, cédula, especialidad y coordinación a través de páginas en `backend/tests/Hub.UnitTests/Students/StudentDirectoryServiceTests.cs`.
-- [X] T004 [P] [US1] Probar envío de texto de búsqueda, reinicio de página y control de estado separado en `frontend/src/app/shared/students/students-list.test.tsx` y `frontend/src/shared/utils/students-api.test.ts`.
+- [X] T004 [P] [US1] Probar envío de texto de búsqueda, reinicio de página y control de estado separado en `frontend/src/app/shared/students/students-list.test.tsx` y `frontend/src/shared/utils/students-api/students-api.test.ts`.
 
 ### Implementación de US1
 
@@ -39,7 +39,7 @@ No hay prerrequisitos técnicos nuevos fuera de los contratos documentados en `c
 - [X] T006 [US1] Formar el nombre completo del DTO de directorio y aplicar búsqueda global sobre valores de columnas visibles junto con estado antes de paginar en `backend/src/Hub.Business/Students/StudentDirectoryService.cs`.
 - [X] T007 [US1] Aceptar los parámetros de búsqueda y estado del contrato en `backend/src/Hub.Api/Controllers/StudentsController.cs`.
 - [X] T008 [US1] Mostrar el nombre completo y agregar búsqueda libre a la lista, reiniciando la página al cambiar texto en `frontend/src/app/shared/students/students-list.tsx`.
-- [X] T009 [US1] Enviar los parámetros de búsqueda global, estado y página mediante los tipos y funciones de `frontend/src/shared/utils/students-api.ts`.
+- [X] T009 [US1] Enviar los parámetros de búsqueda global, estado y página mediante los tipos y funciones de `frontend/src/shared/utils/students-api/students-api.ts`.
 
 **Punto de validación**: La lista permite buscar en todos sus valores visibles antes de paginar y mantiene el filtro de estado fuera de la tabla.
 
@@ -62,7 +62,7 @@ No hay prerrequisitos técnicos nuevos fuera de los contratos documentados en `c
 - [X] T015 [US2] Aplicar el owner inicial de Coordinación, filtro explícito por etiqueta, opciones visibles y filtrado antes de paginar en `backend/src/Hub.Business/Students/StudentDirectoryService.cs`.
 - [X] T016 [US2] Obtener el correo únicamente de la identidad autenticada, aceptar el filtro por coordinación y responder errores sanitizados en `backend/src/Hub.Api/Controllers/StudentsController.cs`.
 - [X] T017 [US2] Mostrar el selector de coordinación en el encabezado y conservarlo al cambiar estado, búsqueda o página en `frontend/src/app/shared/students/students-list.tsx`.
-- [X] T018 [US2] Enviar el filtro por etiqueta visible y consumir las opciones y la coordinación efectivamente seleccionada en `frontend/src/shared/utils/students-api.ts`.
+- [X] T018 [US2] Enviar el filtro por etiqueta visible y consumir las opciones y la coordinación efectivamente seleccionada en `frontend/src/shared/utils/students-api/students-api.ts`.
 
 **Punto de validación**: Coordinación abre con su cartera resuelta por correo de sesión; Super admin abre sin filtro; ambos pueden seleccionar otra coordinación.
 
@@ -95,7 +95,7 @@ No hay prerrequisitos técnicos nuevos fuera de los contratos documentados en `c
 
 - [X] T025 Actualizar spec, modelo de datos, contrato, plan, investigación y quickstart para filtros independientes, limpieza, fallback de especialidad y nuevos campos de ficha.
 - [X] T026 Agregar pruebas unitarias para filtros combinados, valores vacíos, claves no visibles y paginación en `backend/tests/Hub.UnitTests/Students/StudentDirectoryServiceTests.cs`.
-- [X] T027 Agregar pruebas para persistencia al paginar, filtros por columna y restablecimiento de valores iniciales al limpiar en `frontend/src/app/shared/students/students-list.test.tsx` y `frontend/src/shared/utils/students-api.test.ts`.
+- [X] T027 Agregar pruebas para persistencia al paginar, filtros por columna y restablecimiento de valores iniciales al limpiar en `frontend/src/app/shared/students/students-list.test.tsx` y `frontend/src/shared/utils/students-api/students-api.test.ts`.
 - [X] T028 Agregar pruebas para prioridad/fallback de especialidad, correo y teléfono en `backend/tests/Hub.UnitTests/Students/HubSpotProfileClientTests.cs`.
 - [X] T029 Agregar pruebas del DTO de ficha con correo y teléfono, y de su ausencia en los elementos de la lista, en `backend/tests/Hub.UnitTests/Students/StudentDirectoryServiceTests.cs` y `backend/tests/Hub.UnitTests/Students/StudentsControllerTests.cs`.
 - [X] T030 Agregar pruebas de título, etiquetas de correo/teléfono y contenido de solo lectura de la ficha en `frontend/src/app/shared/students/[id]/student-profile.test.tsx` y `frontend/src/app/shared/students/[id]/page.test.tsx`.
@@ -103,7 +103,7 @@ No hay prerrequisitos técnicos nuevos fuera de los contratos documentados en `c
 ### Implementación
 
 - [X] T031 Reemplazar la búsqueda global por un mapa de filtros textuales por columna en el contrato HTTP y filtrar cada columna visible con coincidencias parciales combinadas antes de paginar en `backend/src/Hub.Api/Controllers/StudentsController.cs` y `backend/src/Hub.Business/Students/StudentDirectoryService.cs`.
-- [X] T032 Mantener el estado de cada filtro al paginar y agregar «Limpiar filtros», que restablece filtros textuales, estado `Activo`, coordinación inicial según rol y página `1`, en `frontend/src/app/shared/students/students-list.tsx` y `frontend/src/shared/utils/students-api.ts`.
+- [X] T032 Mantener el estado de cada filtro al paginar y agregar «Limpiar filtros», que restablece filtros textuales, estado `Activo`, coordinación inicial según rol y página `1`, en `frontend/src/app/shared/students/students-list.tsx` y `frontend/src/shared/utils/students-api/students-api.ts`.
 - [X] T033 Leer `deal.especialidad_tecnico` y usar `deal.especialidad` como fallback; leer `contact.correo` y `contact.telefono_celular` en `backend/src/Hub.Api/Students/HubSpotProfileClient.cs` y `backend/src/Hub.Business/Students/StudentContracts.cs`.
 - [X] T034 Separar el DTO de ficha del DTO de lista para exponer correo y teléfono únicamente en `GET /api/v1/students/{studentId}/profile`, en `backend/src/Hub.Business/Students/StudentDirectoryService.cs` y `backend/src/Hub.Api/Controllers/StudentsController.cs`.
 - [X] T035 Presentar la etiqueta «Ficha de estudiante», el nombre junto a las iniciales dentro de la tarjeta y coordinación en la cuadrícula de datos, con enlace de regreso y sin textos adicionales de solo lectura, en `frontend/src/app/shared/students/[id]/page.tsx` y `frontend/src/app/shared/students/[id]/student-profile.tsx`.

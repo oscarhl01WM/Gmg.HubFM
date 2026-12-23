@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { UsersPage } from "./users-page";
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
-jest.mock("@/shared/utils/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 beforeEach(() => jest.clearAllMocks());
 
 it("does not display administration forms when the API rejects access", async () => {
@@ -18,7 +18,7 @@ it("creates a user with a temporary password through the API", async () => {
   fireEvent.change(await screen.findByLabelText("Correo electrónico"), { target: { value: "person@example.test" } });
   const form = screen.getByRole("button", { name: "Crear usuario" }).closest("form");
   expect(form).toHaveAttribute("method", "post");
-  expect(form).toHaveAttribute("action", "/users");
+  expect(form).toHaveAttribute("action", "/admin/users");
   expect(screen.getByLabelText("Contraseña temporal")).toHaveAttribute("minlength", "8");
   fireEvent.change(screen.getByLabelText("Contraseña temporal"), { target: { value: "Abcdefg1" } });
   fireEvent.click(screen.getByRole("button", { name: "Crear usuario" }));

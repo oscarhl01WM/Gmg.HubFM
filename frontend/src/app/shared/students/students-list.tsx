@@ -8,7 +8,7 @@ import {
   type StudentFilters,
   type StudentPage,
   type StudentStatus,
-} from "@/shared/utils/students-api";
+} from "@/shared/utils/students-api/students-api";
 import styles from "./students.module.css";
 
 const states: StudentStatus[] = ["Activo", "Egresado", "Excluido", "Retiro voluntario"];

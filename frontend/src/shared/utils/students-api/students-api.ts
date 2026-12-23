@@ -1,4 +1,4 @@
-import { apiRequest } from "@/shared/utils/api-client";
+import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 export type StudentStatus = "Activo" | "Egresado" | "Excluido" | "Retiro voluntario";
 export type Student = {

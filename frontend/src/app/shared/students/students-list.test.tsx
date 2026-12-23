@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { getStudents, type StudentFilters, type StudentPage } from "@/shared/utils/students-api";
+import { getStudents, type StudentFilters, type StudentPage } from "@/shared/utils/students-api/students-api";
 import { StudentsList } from "./students-list";
 
-jest.mock("@/shared/utils/students-api", () => ({
-  ...jest.requireActual("@/shared/utils/students-api"),
+jest.mock("@/shared/utils/students-api/students-api", () => ({
+  ...jest.requireActual("@/shared/utils/students-api/students-api"),
   getStudents: jest.fn(),
 }));
 
@@ -37,7 +37,7 @@ it("muestra nombre completo, filtros por columna y estado activo inicial", async
   expect(await screen.findByRole("link", { name: "Nombre Apellido de prueba" })).toHaveAttribute("href", "/shared/students/student-1");
   expect(screen.getByText("ID de prueba")).toBeInTheDocument();
   expect(screen.getByText("Gestión de prueba")).toBeInTheDocument();
-  expect(screen.getByText("Coordinadora de prueba")).toBeInTheDocument();
+  expect(screen.getByRole("cell", { name: "Coordinadora de prueba" })).toBeInTheDocument();
   expect(screen.getByLabelText("Filtrar por nombre y apellido")).toBeInTheDocument();
   expect(screen.getByLabelText("Filtrar por cédula")).toBeInTheDocument();
   expect(screen.getByLabelText("Filtrar por especialidad")).toBeInTheDocument();
