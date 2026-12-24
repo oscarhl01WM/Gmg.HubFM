@@ -51,6 +51,82 @@ public sealed class SynchronizeActivityTypesTests
         Assert.False(document.RootElement[0].GetProperty("options")[0].GetProperty("hidden").GetBoolean());
     }
 
+    [Theory]
+    [InlineData(PropertyLookupStatus.Unsupported, "unsupported_type", "El tipo de propiedad no está soportado.")]
+    [InlineData(PropertyLookupStatus.NotFound, "property_not_found", "No se encontró la propiedad en HubSpot.")]
+    [InlineData(PropertyLookupStatus.InvalidResponse, "invalid_response", "La respuesta de HubSpot no es válida.")]
+    [InlineData(PropertyLookupStatus.Unavailable, "hubspot_unavailable", "No se pudo consultar la propiedad.")]
+    [InlineData(PropertyLookupStatus.InvalidInput, "invalid_configuration", "El nombre interno de la propiedad no es válido.")]
+    [InlineData(PropertyLookupStatus.Found, "invalid_response", "La respuesta de HubSpot no es válida.")]
+    public async Task ReportsSpecificLookupErrorAndPreservesFailedSpecialProperty(
+        PropertyLookupStatus status, string code, string message)
+    {
+        var type = CreateType();
+        var originalConfiguration = type.SpecialProperties;
+        var repository = new Repository(type);
+        var reader = new Reader { SpecialResult = new(status, null) };
+
+        var result = await new SynchronizeActivityTypesService(reader, repository).SynchronizeAsync(default);
+
+        Assert.Equal("partial", result.Status);
+        Assert.Equal(2, result.Total);
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(0, result.Unchanged);
+        Assert.Equal(1, result.Failed);
+        var error = Assert.Single(result.Errors);
+        Assert.Equal("especial", error.InternalName);
+        Assert.Equal(code, error.Code);
+        Assert.Equal(message, error.Message);
+        Assert.Equal(originalConfiguration, repository.Item!.SpecialProperties);
+        Assert.Equal("Nombre actualizado", repository.Item.Name);
+        Assert.Equal(1, repository.UpdateCalls);
+    }
+
+    [Fact]
+    public async Task FailedPrincipalRetainsItsNameWhileSpecialPropertyUpdates()
+    {
+        var repository = new Repository(CreateType());
+        var reader = new Reader { PrincipalResult = new(PropertyLookupStatus.NotFound, null) };
+
+        var result = await new SynchronizeActivityTypesService(reader, repository).SynchronizeAsync(default);
+
+        Assert.Equal("partial", result.Status);
+        Assert.Equal(2, result.Total);
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(1, result.Failed);
+        var error = Assert.Single(result.Errors);
+        Assert.Equal("principal", error.InternalName);
+        Assert.Equal("property_not_found", error.Code);
+        Assert.Equal("Nombre inicial", repository.Item!.Name);
+        using var document = JsonDocument.Parse(repository.Item.SpecialProperties);
+        Assert.Equal("Nombre nuevo", document.RootElement[0].GetProperty("name").GetString());
+        Assert.Equal(1, repository.UpdateCalls);
+    }
+
+    [Fact]
+    public async Task DistinctLookupFailuresAreReportedWithoutWritingAnyChanges()
+    {
+        var repository = new Repository(CreateType());
+        var originalConfiguration = repository.Item!.SpecialProperties;
+        var reader = new Reader
+        {
+            PrincipalResult = new(PropertyLookupStatus.Unsupported, null),
+            SpecialResult = new(PropertyLookupStatus.InvalidResponse, null)
+        };
+
+        var result = await new SynchronizeActivityTypesService(reader, repository).SynchronizeAsync(default);
+
+        Assert.Equal("failed", result.Status);
+        Assert.Equal(2, result.Total);
+        Assert.Equal(2, result.Failed);
+        Assert.Collection(result.Errors,
+            error => { Assert.Equal("principal", error.InternalName); Assert.Equal("unsupported_type", error.Code); },
+            error => { Assert.Equal("especial", error.InternalName); Assert.Equal("invalid_response", error.Code); });
+        Assert.Equal("Nombre inicial", repository.Item.Name);
+        Assert.Equal(originalConfiguration, repository.Item.SpecialProperties);
+        Assert.Equal(0, repository.UpdateCalls);
+    }
+
     [Fact]
     public async Task ChangedTypeIsRejectedWithoutModifyingSpecialProperty()
     {
@@ -122,9 +198,12 @@ public sealed class SynchronizeActivityTypesTests
         public bool FailSpecial { get; init; }
         public bool ChangeSpecialType { get; init; }
         public bool ReturnPrevious { get; init; }
+        public PropertyLookupResult? PrincipalResult { get; init; }
+        public PropertyLookupResult? SpecialResult { get; init; }
         public Task<PropertyLookupResult> FindAsync(string name, CancellationToken cancellationToken)
         {
-            if (name == "principal") return Task.FromResult(new PropertyLookupResult(PropertyLookupStatus.Found, new(name, "Nombre actualizado", "text", null)));
+            if (name == "principal") return Task.FromResult(PrincipalResult ?? new PropertyLookupResult(PropertyLookupStatus.Found, new(name, "Nombre actualizado", "text", null)));
+            if (SpecialResult is not null) return Task.FromResult(SpecialResult);
             if (FailSpecial) return Task.FromResult(new PropertyLookupResult(PropertyLookupStatus.Unavailable, null));
             return Task.FromResult(new PropertyLookupResult(PropertyLookupStatus.Found,
                 new(name, "Nombre nuevo", ChangeSpecialType ? "text" : "select", ReturnPrevious

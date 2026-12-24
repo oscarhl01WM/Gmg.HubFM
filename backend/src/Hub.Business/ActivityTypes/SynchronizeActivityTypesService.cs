@@ -48,7 +48,7 @@ public sealed class SynchronizeActivityTypesService(IActivityTypePropertyReader 
             var lookup = await reader.FindAsync(reference.InternalName, cancellationToken);
             if (lookup.Status != PropertyLookupStatus.Found || lookup.Property is null)
             {
-                errors.Add(new(reference.InternalName, "hubspot_unavailable", "No se pudo consultar la propiedad."));
+                errors.Add(ToLookupError(reference.InternalName, lookup.Status));
                 continue;
             }
             var outcome = await ApplyAsync(reference, lookup.Property, cancellationToken);
@@ -68,6 +68,15 @@ public sealed class SynchronizeActivityTypesService(IActivityTypePropertyReader 
             updated + unchanged == 0 ? "failed" : "partial";
         return new(status, total, updated, unchanged, errors.Count, errors);
     }
+
+    private static ActivityTypeSyncError ToLookupError(string internalName, PropertyLookupStatus status) => status switch
+    {
+        PropertyLookupStatus.Unsupported => new(internalName, "unsupported_type", "El tipo de propiedad no está soportado."),
+        PropertyLookupStatus.NotFound => new(internalName, "property_not_found", "No se encontró la propiedad en HubSpot."),
+        PropertyLookupStatus.Unavailable => new(internalName, "hubspot_unavailable", "No se pudo consultar la propiedad."),
+        PropertyLookupStatus.InvalidInput => new(internalName, "invalid_configuration", "El nombre interno de la propiedad no es válido."),
+        _ => new(internalName, "invalid_response", "La respuesta de HubSpot no es válida.")
+    };
 
     private async Task<string> ApplyAsync(Reference reference, HubSpotPropertyMetadata metadata, CancellationToken cancellationToken)
     {

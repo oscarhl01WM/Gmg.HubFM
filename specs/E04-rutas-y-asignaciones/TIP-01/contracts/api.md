@@ -58,6 +58,8 @@ El servidor exige `isRequiredForCompletion` booleano explícito para cada propie
 
 Estados y conteos se definen en [data-model.md](../data-model.md). `empty` indica cero referencias; `failed` indica que todas fallaron. `409` indica una ejecución de tipos concurrente si se aplica exclusión; `500` se reserva para fallo general no representable como resultado por propiedad. Una desconexión no garantiza entrega del resumen ni continuación del trabajo; lo ya confirmado permanece y el reintento es seguro. El resultado no se almacena como historial en esta fase.
 
+Los errores de consulta por propiedad usan `unsupported_type` para un tipo no admitido, `property_not_found` para una propiedad inexistente, `invalid_response` para una respuesta inválida o sin metadatos, `hubspot_unavailable` para indisponibilidad o fallo de acceso e `invalid_configuration` para un nombre interno inválido. Cada fallo conserva la configuración anterior de esa referencia y no impide procesar las demás.
+
 ## Errores y seguridad
 
 Cada error de negocio tiene código estable y mensaje en español; no incluir token, cuerpos remotos, trazas ni datos personales. `401` indica ausencia o sesión inválida y `403` falta de rol. Las respuestas no deben permitir que un usuario sin autorización consulte metadatos o inicie sincronización. Los controles de solo lectura de la interfaz no sustituyen validaciones del servidor.
