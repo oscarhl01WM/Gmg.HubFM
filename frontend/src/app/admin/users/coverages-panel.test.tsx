@@ -24,7 +24,7 @@ describe("administración global de coberturas", () => {
     fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
-    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cobertura" }));
     await waitFor(() => expect(create).toHaveBeenCalledWith({ coveredAccountId: "owner", delegateAccountId: "delegate", startDate: "2026-12-01", endDate: "2026-12-05" }));
   });
   it("ignores repeated submissions while creating and navigates after completion", async () => {
@@ -37,7 +37,7 @@ describe("administración global de coberturas", () => {
     fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
-    const button = screen.getByRole("button", { name: "Crear cobertura" });
+    const button = screen.getByRole("button", { name: "Guardar cobertura" });
     const form = button.closest("form")!;
     fireEvent.submit(form);
     fireEvent.submit(form);
@@ -57,7 +57,7 @@ describe("administración global de coberturas", () => {
     fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
-    const button = screen.getByRole("button", { name: "Crear cobertura" });
+    const button = screen.getByRole("button", { name: "Guardar cobertura" });
     fireEvent.click(button);
     expect(await screen.findByText("No se pudo crear.")).toBeInTheDocument();
     expect(button).toBeEnabled();
@@ -73,7 +73,7 @@ describe("administración global de coberturas", () => {
     fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-01" } });
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-05" } });
-    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cobertura" }));
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/users/coverages"));
   });
@@ -150,7 +150,7 @@ describe("administración global de coberturas", () => {
     fireEvent.change(screen.getByLabelText("Persona delegada"), { target: { value: "delegate" } });
     fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2026-12-10" } });
     fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2026-12-01" } });
-    fireEvent.click(screen.getByRole("button", { name: "Crear cobertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cobertura" }));
     expect(await screen.findByText("Selecciona las coordinaciones y un rango válido.")).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
   });

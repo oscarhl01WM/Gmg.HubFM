@@ -1,0 +1,41 @@
+.catalog { padding: 0; overflow: hidden; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.5rem; }
+.header h2 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.header p { font-size: .925rem; line-height: 1.5; }
+.primaryButton, .secondaryButton, .tableButton, .closeButton {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 2.75rem; border-radius: var(--hub-radius-control); font-weight: 700; cursor: pointer;
+}
+.primaryButton { flex-shrink: 0; padding: .65rem 1rem; border: 1px solid var(--hub-proto-green-dark); background: var(--hub-proto-green-dark); color: #fff; box-shadow: 0 3px 8px rgba(22, 123, 38, .15); }
+.primaryButton:hover { background: #116720; }
+.plus { font-size: 1.3rem; line-height: 1; font-weight: 400; }
+.secondaryButton { padding: .6rem 1rem; border: 1px solid #c9dccd; background: var(--hub-proto-green-soft); color: var(--hub-proto-green-dark); }
+.secondaryButton:hover { background: #d9f0dc; }
+.notice { margin: 0 1.5rem 1rem !important; padding: .75rem 1rem; border-radius: var(--hub-radius-control); background: var(--hub-proto-green-soft); color: var(--hub-proto-green-dark) !important; }
+.empty { margin: 0 1.5rem 1.5rem; padding: 2rem 1rem; border: 1px dashed #d5e2d8; border-radius: var(--hub-radius-control); background: #f8fbf8; text-align: center; }
+.empty p { color: var(--hub-proto-ink); font-weight: 700; }
+.empty span { display: block; margin-top: .35rem; color: var(--hub-proto-muted); font-size: .9rem; }
+.tableScroll { max-width: 100%; overflow-x: auto; }
+.table { min-width: 42rem; }
+.table thead { background: #f6f9f6; color: var(--hub-proto-muted); font-size: .78rem; letter-spacing: .025em; }
+.table th, .table td { padding: 1rem 1.5rem; vertical-align: middle; }
+.table tbody th { color: var(--hub-proto-ink); font-size: .95rem; }
+.table tbody tr:hover { background: #f8fbf8; }
+.table tbody tr:last-child th, .table tbody tr:last-child td { border-bottom: 0; }
+.internalName { color: var(--hub-proto-muted); overflow-wrap: anywhere; }
+.typeBadge { display: inline-block; padding: .35rem .65rem; border-radius: 2rem; background: #eef5ef; color: #376344; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.tableButton { min-height: 2.5rem; padding: .5rem .75rem; border: 1px solid #d7e7da; background: #fff; color: var(--hub-proto-green-dark); white-space: nowrap; }
+.tableButton:hover { background: var(--hub-proto-green-soft); }
+.detail h2 { margin-top: 0; }
+.detail button { margin-top: 1rem; }
+.dialog { position: fixed; width: min(44rem, calc(100vw - 2rem)); max-width: none; max-height: min(90vh, 52rem); padding: 2rem; border: 1px solid var(--hub-proto-line); border-radius: var(--hub-radius-panel); background: #fff; color: var(--hub-proto-ink); box-shadow: 0 24px 70px rgba(20, 40, 24, .24); overflow-y: auto; }
+.dialog::backdrop { background: rgba(17, 31, 21, .58); }
+.closeButton { position: absolute; top: 1rem; right: 1rem; width: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--hub-proto-muted); font-size: 1.7rem; line-height: 1; }
+.closeButton:hover { background: #f0f5f1; color: var(--hub-proto-ink); }
+@media (max-width: 40rem) {
+  .header { align-items: stretch; flex-direction: column; gap: 1rem; padding: 1.1rem; }
+  .primaryButton { width: 100%; }
+  .table th, .table td { padding: .85rem 1rem; }
+  .empty { margin: 0 1.1rem 1.1rem; }
+  .dialog { width: calc(100vw - 1.5rem); max-height: 90dvh; padding: 1.25rem; }
+}

@@ -33,7 +33,20 @@ export function UsersPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void apiRequest("/api/v1/admin/users").then(async response => {
+      if (!response.ok) {
+        if (active) { setAuthorized(false); setMessage("Inicia sesión con una cuenta Super admin para administrar usuarios."); }
+        return;
+      }
+      const result: User[] = await response.json();
+      if (active) { setUsers(result); setAuthorized(true); }
+    }).catch(() => {
+      if (active) { setAuthorized(false); setMessage("No fue posible conectar con el servicio."); }
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   async function changeRole(user: User, role: string) {
     try {

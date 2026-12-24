@@ -1,0 +1,10 @@
+.tabs { display: inline-flex; max-width: 100%; gap: .25rem; padding: .3rem; border: 1px solid #e0e9e1; border-radius: .75rem; background: #edf2ee; }
+.tab { min-height: 2.75rem; padding: .65rem 1.1rem; border: 0; border-radius: .55rem; background: transparent; color: #566a5c; font-weight: 700; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.tab:hover { color: var(--hub-proto-green-dark); background: rgba(255, 255, 255, .55); }
+.tab[aria-selected="true"] { background: #fff; color: var(--hub-proto-green-dark); box-shadow: 0 2px 7px rgba(31, 51, 36, .1); }
+.panel { margin-top: 1.25rem; }
+@media (max-width: 40rem) {
+  .tabs { display: flex; width: 100%; }
+  .tab { flex: 1; padding: .65rem .5rem; font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tab { transition: none; } }

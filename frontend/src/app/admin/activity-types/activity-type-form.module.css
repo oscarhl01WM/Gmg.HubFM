@@ -1,0 +1,33 @@
+.panel { max-width: 56rem; }
+.embedded h2 { margin: 0 3rem .5rem 0; font-size: 1.3rem; }
+.embedded > p { margin: 0; color: var(--hub-proto-muted); line-height: 1.5; }
+.form { margin-top: 1rem; }
+.form .primaryButton, .form .secondaryButton, .form .cancelButton, .form .removeButton { min-height: 2.75rem; border-radius: var(--hub-radius-control); font-weight: 700; transition: background-color .15s ease; }
+.form .primaryButton { background: var(--hub-proto-green-dark); color: #fff; }
+.form .primaryButton:hover:not(:disabled) { background: #116720; }
+.form .secondaryButton { border: 1px solid #c9e4cd; background: var(--hub-proto-green-soft); color: var(--hub-proto-green-dark); }
+.form .secondaryButton:hover:not(:disabled) { background: #d9f0dc; }
+.form .cancelButton { border: 1px solid #d2ddd4; background: white; color: #43574a; }
+.form .cancelButton:hover { background: #f3f7f3; }
+.form .removeButton { min-height: 2.4rem; padding: .4rem .7rem; border: 1px solid #d9e3db; background: white; color: #53665a; }
+.form .removeButton:hover { background: #f3f7f3; }
+.actions { display: flex; justify-content: flex-end; gap: .75rem; padding-top: .5rem; }
+.search { display: flex; gap: .75rem; align-items: stretch; }
+.search input { min-width: 0; flex: 1; }
+.metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: .5rem 0; }
+.metadata dt { font-weight: 700; }
+.metadata dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.special { display: grid; gap: .6rem; border: 1px solid #dce5dd; border-radius: .6rem; padding: 1rem; min-width: 0; }
+.special legend { font-weight: 700; padding: 0 .25rem; }
+.properties { display: grid; gap: .5rem; padding: 0; list-style: none; }
+.properties li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.properties span, .remoteDetails { overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .search { flex-direction: column; }
+  .metadata { grid-template-columns: 1fr; }
+  .actions { flex-direction: column-reverse; }
+  .actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form .primaryButton, .form .secondaryButton, .form .cancelButton, .form .removeButton { transition: none; }
+}

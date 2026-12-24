@@ -22,6 +22,84 @@ namespace Hub.Migrations.Migraciones
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Hub.Models.ActivityTypes.ActivityType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InternalName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NormalizedInternalName")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("PropertyType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("SpecialProperties")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedInternalName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ACTIVITY_TYPE_NormalizedInternalName");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ACTIVITY_TYPE_NormalizedName");
+
+                    b.ToTable("ACTIVITY_TYPE", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ACTIVITY_TYPE_SpecialProperties_Json", "ISJSON([SpecialProperties]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Hub.Models.ActivityTypes.RemotePropertyReservation", b =>
+                {
+                    b.Property<string>("NormalizedInternalName")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("ActivityTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InternalName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("NormalizedInternalName");
+
+                    b.HasIndex("ActivityTypeId");
+
+                    b.ToTable("REMOTE_PROPERTY_RESERVATION", (string)null);
+                });
+
             modelBuilder.Entity("Hub.Models.Coverages.Coverage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -316,6 +394,15 @@ namespace Hub.Migrations.Migraciones
                     b.HasIndex("ActorId");
 
                     b.ToTable("STUDENT_SYNC_RUN", (string)null);
+                });
+
+            modelBuilder.Entity("Hub.Models.ActivityTypes.RemotePropertyReservation", b =>
+                {
+                    b.HasOne("Hub.Models.ActivityTypes.ActivityType", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Hub.Models.Coverages.Coverage", b =>
